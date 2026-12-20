@@ -1,33 +1,30 @@
-# edu-world
+# edu-packages
 
-A walkable Three.js world for the EduDB apps (Maths, Chess and the apps that follow). The player walks through
-rooms, and every room holds interaction points: a lectern, a table, a sign. The world knows nothing about
-the lessons. Each app decides what a point means.
+The shared packages of the EduDB apps (Maths, Chess and the apps that follow), published under the `@wawjs`
+scope on npm. The apps keep their lessons, ratings and accounts. The packages hold what every app repeats.
 
-## What the plugin owns
+| Package                                      | What it does                                                                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@wawjs/edu-world`](packages/edu-world)     | A walkable Three.js world: rooms with lecterns and tables. The app passes in the theme, the rooms and the callbacks.                           |
 
-- The scene, the camera and the movement (keyboard, mouse look, an on-screen pad on touch devices).
-- Collision with walls and furniture.
-- Rooms, their layout, the signs and the interaction points, and the dialog that opens at a point.
-- Loading and disposing of `three`, so it stays out of the main bundle.
+More packages follow here: the ngx helpers the apps share, and the EduDB ranking rules.
 
-## What each app passes in
+## Work on it
 
-| Input     | What it is                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------- |
-| `theme`   | Colors, lighting, fog, floor and wall materials, the sign font.                                   |
-| `models`  | `.glb` files or builder functions for the room shell, the lectern, the table and the decorations. |
-| `rooms`   | The rooms: a title, a position, and a list of interaction points with a kind and a label.         |
-| `options` | Player speed, camera height, touch controls on or off.                                            |
-| callbacks | `onOpen(point)`, `onInteract(point)` and `state(point)` (for example done or not done).           |
+```bash
+npm install
+npm run build
+```
 
-## What stays in the app
+Each package lives in `packages/<name>` with its own `package.json`, `tsconfig.json` and README. Apps install a
+package from npm, for example `npm i @wawjs/edu-world`.
 
-Theories, practice, problems, ratings, accounts and Firestore. The plugin never reads or writes them. It
-asks the app through the callbacks and draws what it gets back.
+## Release a package
 
-## Status
+```bash
+npm login
+npm run build -w @wawjs/edu-world
+npm publish -w @wawjs/edu-world
+```
 
-Design stage. The first code comes from the shared parts of the Maths and Chess worlds, Maths first.
-
-License: MIT.
+Raise the version in the package first. Changes reach `master` through a pull request. License: MIT.
