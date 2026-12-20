@@ -8,7 +8,9 @@ export const defaultTheme: WorldTheme = {
 	stone: 0xe6ddcc,
 	stoneDark: 0xb8aa92,
 	marble: 0xf1eee8,
-	rugs: [0x2f5fd0, 0x2c7aa8, 0x4a52b8, 0x2a8f8a, 0x3f6fb5, 0x5a4fb0, 0x2d6e9e, 0x3a8ab8, 0x4b66c9],
+	rugs: [
+		0x2f5fd0, 0x2c7aa8, 0x4a52b8, 0x2a8f8a, 0x3f6fb5, 0x5a4fb0, 0x2d6e9e, 0x3a8ab8, 0x4b66c9,
+	],
 	rugInner: 0xdce6fa,
 	sky: 0xdde6f6,
 	ceiling: 0xe9eef8,
@@ -25,7 +27,12 @@ export const defaultTheme: WorldTheme = {
 };
 
 export function resolveTheme(theme?: Partial<WorldTheme>): WorldTheme {
-	return { ...defaultTheme, ...theme, light: { ...defaultTheme.light, ...theme?.light }, floor: { ...defaultTheme.floor, ...theme?.floor } };
+	return {
+		...defaultTheme,
+		...theme,
+		light: { ...defaultTheme.light, ...theme?.light },
+		floor: { ...defaultTheme.floor, ...theme?.floor },
+	};
 }
 
 /** A colour number as a CSS colour. */

@@ -14,20 +14,12 @@
 		}
 	},
 	"files": [
-		"dist"
+		"dist",
+		"README.md"
 	],
 	"sideEffects": false,
-	"scripts": {
-		"build": "tsc -p tsconfig.json",
-		"prepublishOnly": "tsc -p tsconfig.json"
-	},
 	"peerDependencies": {
 		"three": ">=0.187.0"
-	},
-	"devDependencies": {
-		"@types/three": "^0.187.0",
-		"three": "^0.187.0",
-		"typescript": "^5.9.0"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -43,5 +35,9 @@
 		"url": "git+https://github.com/WebArtWork/edu-packages.git",
 		"directory": "packages/edu-world"
 	},
-	"homepage": "https://github.com/WebArtWork/edu-packages/tree/master/packages/edu-world"
+	"homepage": "https://github.com/WebArtWork/edu-packages/tree/master/packages/edu-world",
+	"author": "IT Kamianets",
+	"bugs": {
+		"url": "https://github.com/WebArtWork/edu-packages/issues"
+	}
 }

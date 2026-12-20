@@ -54,7 +54,14 @@ function fitText(
 	lines.forEach((line, index) => context.fillText(line, x, top + index * size * 1.2, width));
 }
 
-export function roundRect(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
+export function roundRect(
+	context: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	radius: number,
+) {
 	context.beginPath();
 	context.roundRect(x, y, width, height, radius);
 }
@@ -69,7 +76,19 @@ export function paintSign(theme: WorldTheme, title: string): Painter {
 		context.strokeStyle = css(theme.primaryLight);
 		context.stroke();
 		context.fillStyle = '#ffffff';
-		fitText(context, theme.font, title, w / 2, h / 2, w - 70, h - 40, 'bold', Math.round(h * 0.5), 20, 2);
+		fitText(
+			context,
+			theme.font,
+			title,
+			w / 2,
+			h / 2,
+			w - 70,
+			h - 40,
+			'bold',
+			Math.round(h * 0.5),
+			20,
+			2,
+		);
 	};
 }
 
@@ -163,7 +182,14 @@ export function paintBoard(theme: WorldTheme, board: WorldBoard): Painter {
 
 			if (row.total && row.done) {
 				context.fillStyle = '#ffffff';
-				roundRect(context, 90, y + 22, Math.max(28, ((w - 180) * row.done) / row.total), 28, 14);
+				roundRect(
+					context,
+					90,
+					y + 22,
+					Math.max(28, ((w - 180) * row.done) / row.total),
+					28,
+					14,
+				);
 				context.fill();
 			}
 
@@ -173,6 +199,8 @@ export function paintBoard(theme: WorldTheme, board: WorldBoard): Painter {
 		context.fillStyle = '#d6e2fb';
 		context.textAlign = 'left';
 		context.font = `36px ${theme.font}`;
-		board.hint.forEach((line, index) => context.fillText(line, 90, y + 20 + index * 50, w - 180));
+		board.hint.forEach((line, index) =>
+			context.fillText(line, 90, y + 20 + index * 50, w - 180),
+		);
 	};
 }

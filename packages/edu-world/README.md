@@ -32,14 +32,16 @@ asks the app through the callbacks and draws what it gets back.
 import { createWorld } from '@wawjs/edu-world';
 
 const world = await createWorld(hostElement, {
-	rooms: [{ id: 'algebra', title: 'Algebra', items: [{ id: 'equations', n: 5, title: 'Equations' }] }],
+	rooms: [
+		{ id: 'algebra', title: 'Algebra', items: [{ id: 'equations', n: 5, title: 'Equations' }] },
+	],
 	board: { title: 'Maths World', rows: [], hint: [] },
 	theme: { primary: 0x2f5fd0, endGlyph: 'π' },
 	reduceMotion: false,
-	onMode: (mode) => {},
-	onRoom: (id) => {},
-	onNear: (station) => {},
-	onUse: (station) => {},
+	onMode: mode => {},
+	onRoom: id => {},
+	onNear: station => {},
+	onUse: station => {},
 });
 
 world.setState({ lecterns: { equations: true }, tables: {} });

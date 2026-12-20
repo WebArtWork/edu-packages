@@ -4,7 +4,16 @@ import { resolveTheme } from './theme';
 import type { Station, WalkMode, WorldOptions, WorldScene } from './types';
 
 const TURN = 1.8;
-const MOVEMENT = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+const MOVEMENT = [
+	'KeyW',
+	'KeyA',
+	'KeyS',
+	'KeyD',
+	'ArrowUp',
+	'ArrowDown',
+	'ArrowLeft',
+	'ArrowRight',
+];
 
 /**
  * Builds the world inside `host` and starts drawing it. `three` is loaded here, on demand, so it stays out
@@ -110,7 +119,7 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 	document.addEventListener('pointerlockerror', () => setMode('drag'), listener);
 	window.addEventListener(
 		'keydown',
-		(event) => {
+		event => {
 			const target = event.target as HTMLElement | null;
 
 			if (mode === 'paused' || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -131,11 +140,11 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 		},
 		listener,
 	);
-	window.addEventListener('keyup', (event) => held.delete(event.code), listener);
+	window.addEventListener('keyup', event => held.delete(event.code), listener);
 	window.addEventListener('blur', () => held.clear(), listener);
 	canvas.addEventListener(
 		'pointerdown',
-		(event) => {
+		event => {
 			if (mode !== 'drag' || event.button !== 0) return;
 
 			dragging = true;
@@ -146,7 +155,7 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 	);
 	canvas.addEventListener(
 		'pointermove',
-		(event) => {
+		event => {
 			if (!dragging) return;
 
 			look(event.clientX - lastPointer.x, event.clientY - lastPointer.y, 0.005);
@@ -158,7 +167,7 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 	canvas.addEventListener('lostpointercapture', () => (dragging = false), listener);
 	document.addEventListener(
 		'mousemove',
-		(event) => {
+		event => {
 			if (mode === 'locked') look(event.movementX, event.movementY, 0.0024);
 		},
 		listener,
@@ -181,15 +190,23 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 
 	let previous = 0;
 
-	renderer.setAnimationLoop((time) => {
+	renderer.setAnimationLoop(time => {
 		const dt = Math.min((time - previous) / 1000, 0.05);
 
 		previous = time;
 
 		const walking = mode !== 'paused';
-		const key = (...codes: string[]) => Number(codes.some((code) => held.has(code)));
-		const forward = walking ? THREE.MathUtils.clamp(key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown') + pad.forward, -1, 1) : 0;
-		const right = walking ? THREE.MathUtils.clamp(key('KeyD') - key('KeyA') + pad.right, -1, 1) : 0;
+		const key = (...codes: string[]) => Number(codes.some(code => held.has(code)));
+		const forward = walking
+			? THREE.MathUtils.clamp(
+					key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown') + pad.forward,
+					-1,
+					1,
+				)
+			: 0;
+		const right = walking
+			? THREE.MathUtils.clamp(key('KeyD') - key('KeyA') + pad.right, -1, 1)
+			: 0;
 		const turn = walking ? key('ArrowLeft') - key('ArrowRight') : 0;
 
 		if (turn) {
@@ -261,12 +278,16 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 
 			observer.disconnect();
 			renderer.setAnimationLoop(null);
-			scene.traverse((object) => {
+			scene.traverse(object => {
 				const mesh = object as Three.Mesh;
 
 				mesh.geometry?.dispose();
 
-				const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+				const materials = Array.isArray(mesh.material)
+					? mesh.material
+					: mesh.material
+						? [mesh.material]
+						: [];
 
 				for (const material of materials) {
 					(material as Three.MeshBasicMaterial).map?.dispose();

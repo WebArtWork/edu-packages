@@ -1,6 +1,21 @@
 import type * as Three from 'three';
-import { paintBoard, paintEndSign, paintPlaque, paintSheet, paintSign, type Painter } from './paint';
-import type { Station, ThreeModule, WorldBoard, WorldOptions, WorldRoom, WorldState, WorldTheme } from './types';
+import {
+	paintBoard,
+	paintEndSign,
+	paintPlaque,
+	paintSheet,
+	paintSign,
+	type Painter,
+} from './paint';
+import type {
+	Station,
+	ThreeModule,
+	WorldBoard,
+	WorldOptions,
+	WorldRoom,
+	WorldState,
+	WorldTheme,
+} from './types';
 
 // The layout, in metres. The hall runs from the entrance (z = FRONT) away from the visitor, and every
 // bay holds one room on each side.
@@ -40,12 +55,18 @@ export interface Hall {
 	setState(state: WorldState): void;
 }
 
-export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: WorldOptions, theme: WorldTheme): Hall {
+export function buildHall(
+	THREE: ThreeModule,
+	scene: Three.Scene,
+	options: WorldOptions,
+	theme: WorldTheme,
+): Hall {
 	const root = new THREE.Group();
 
 	scene.add(root);
 
-	const lambert = (color: number, extra: Three.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
+	const lambert = (color: number, extra: Three.MeshLambertMaterialParameters = {}) =>
+		new THREE.MeshLambertMaterial({ color, ...extra });
 	const stone = lambert(theme.stone);
 	const marble = lambert(theme.marble);
 	const frieze = lambert(theme.primary);
@@ -54,7 +75,16 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 	const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 
 	/** A box from its size and centre. */
-	const box = (w: number, h: number, d: number, material: Three.Material, x: number, y: number, z: number, parent: Three.Object3D = root) => {
+	const box = (
+		w: number,
+		h: number,
+		d: number,
+		material: Three.Material,
+		x: number,
+		y: number,
+		z: number,
+		parent: Three.Object3D = root,
+	) => {
 		const mesh = new THREE.Mesh(boxGeometry, material);
 
 		mesh.scale.set(w, h, d);
@@ -78,7 +108,10 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 		texture.anisotropy = 4;
 		paint(context, canvas.width, canvas.height);
 
-		const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, transparent: true }));
+		const mesh = new THREE.Mesh(
+			new THREE.PlaneGeometry(width, height),
+			new THREE.MeshBasicMaterial({ map: texture, transparent: true }),
+		);
 
 		return {
 			mesh,
@@ -109,7 +142,14 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 		for (let i = 0; i < 5; i++) {
 			context.beginPath();
 			context.moveTo(Math.random() * 128, 0);
-			context.bezierCurveTo(Math.random() * 128, 40, Math.random() * 128, 80, Math.random() * 128, 128);
+			context.bezierCurveTo(
+				Math.random() * 128,
+				40,
+				Math.random() * 128,
+				80,
+				Math.random() * 128,
+				128,
+			);
 			context.stroke();
 		}
 
@@ -122,7 +162,14 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 		return new THREE.MeshLambertMaterial({ map: texture });
 	};
 
-	const floorPlane = (material: Three.Material, w: number, d: number, x: number, z: number, y = 0) => {
+	const floorPlane = (
+		material: Three.Material,
+		w: number,
+		d: number,
+		x: number,
+		z: number,
+		y = 0,
+	) => {
 		const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material);
 
 		mesh.rotation.x = -Math.PI / 2;
@@ -144,7 +191,10 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 	const obstacles: Obstacle[] = [];
 
 	// ---------- lights
-	scene.add(new THREE.HemisphereLight(theme.light.sky, theme.light.ground, 1.25), new THREE.AmbientLight(0xffffff, 0.35));
+	scene.add(
+		new THREE.HemisphereLight(theme.light.sky, theme.light.ground, 1.25),
+		new THREE.AmbientLight(0xffffff, 0.35),
+	);
 
 	const sun = new THREE.DirectionalLight(theme.light.sun, 1.1);
 
@@ -156,7 +206,13 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 	scene.add(sun, fill);
 
 	// ---------- the hall: floor, ceiling, a runner and the frieze
-	floorPlane(floorMaterial(HALL, hallLength / 2, theme.floor.hall), HALL * 2, hallLength, 0, (FRONT + hallEnd) / 2);
+	floorPlane(
+		floorMaterial(HALL, hallLength / 2, theme.floor.hall),
+		HALL * 2,
+		hallLength,
+		0,
+		(FRONT + hallEnd) / 2,
+	);
 	floorPlane(lambert(theme.primary), 1.1, hallLength, 0, (FRONT + hallEnd) / 2, 0.01);
 	ceilingPlane(HALL * 2, hallLength, 0, (FRONT + hallEnd) / 2);
 	box(HALL * 2, 0.4, 0.06, frieze, 0, HEIGHT - 0.5, FRONT - 0.03);
@@ -165,9 +221,11 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 	box(HALL * 2 + 0.6, HEIGHT, 0.3, stone, 0, HEIGHT / 2, hallEnd - 0.15);
 
 	/** A wall along z at a fixed x, between two z values. */
-	const wallZ = (x: number, za: number, zb: number, y0 = 0, y1 = HEIGHT) => box(0.3, y1 - y0, Math.abs(zb - za), stone, x, (y0 + y1) / 2, (za + zb) / 2);
+	const wallZ = (x: number, za: number, zb: number, y0 = 0, y1 = HEIGHT) =>
+		box(0.3, y1 - y0, Math.abs(zb - za), stone, x, (y0 + y1) / 2, (za + zb) / 2);
 	/** A wall along x at a fixed z, between two x values. */
-	const wallX = (z: number, xa: number, xb: number) => box(Math.abs(xb - xa), HEIGHT, 0.3, stone, (xa + xb) / 2, HEIGHT / 2, z);
+	const wallX = (z: number, xa: number, xb: number) =>
+		box(Math.abs(xb - xa), HEIGHT, 0.3, stone, (xa + xb) / 2, HEIGHT / 2, z);
 
 	// columns along the hall at the room boundaries
 	const columnGeometry = new THREE.CylinderGeometry(0.28, 0.32, HEIGHT, 20);
@@ -243,14 +301,34 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 
 		// floor, a rug in the room's colour and the ceiling
 		floorPlane(floorMaterial(DEPTH / 2, BAY / 2, theme.floor.room), DEPTH, BAY, xMid, centre);
-		floorPlane(lambert(theme.rugs[index % theme.rugs.length]), DEPTH - 2.2, BAY - 1.6, xMid + side * 0.2, centre, 0.012);
+		floorPlane(
+			lambert(theme.rugs[index % theme.rugs.length]),
+			DEPTH - 2.2,
+			BAY - 1.6,
+			xMid + side * 0.2,
+			centre,
+			0.012,
+		);
 		floorPlane(lambert(theme.rugInner), DEPTH - 2.6, BAY - 2, xMid + side * 0.2, centre, 0.016);
 		ceilingPlane(DEPTH, BAY, xMid, centre);
 
-		walkable.push({ x0: Math.min(xDoor, xBack) + 0.15, x1: Math.max(xDoor, xBack) - 0.15, z0: zBottom + 0.15, z1: zTop - 0.15 });
+		walkable.push({
+			x0: Math.min(xDoor, xBack) + 0.15,
+			x1: Math.max(xDoor, xBack) - 0.15,
+			z0: zBottom + 0.15,
+			z1: zTop - 0.15,
+		});
 		// the doorway reaches into both the hall and the room, so a walker's whole body fits in one piece of it
-		walkable.push({ x0: Math.min(xDoor - side * 0.8, xDoor + side * 0.8), x1: Math.max(xDoor - side * 0.8, xDoor + side * 0.8), z0: centre - DOOR / 2, z1: centre + DOOR / 2 });
-		roomRects.push({ id: entry.id, rect: { x0: Math.min(xDoor, xBack), x1: Math.max(xDoor, xBack), z0: zBottom, z1: zTop } });
+		walkable.push({
+			x0: Math.min(xDoor - side * 0.8, xDoor + side * 0.8),
+			x1: Math.max(xDoor - side * 0.8, xDoor + side * 0.8),
+			z0: centre - DOOR / 2,
+			z1: centre + DOOR / 2,
+		});
+		roomRects.push({
+			id: entry.id,
+			rect: { x0: Math.min(xDoor, xBack), x1: Math.max(xDoor, xBack), z0: zBottom, z1: zTop },
+		});
 
 		// the room's name over its door, in the hall, and on its back wall
 		const outside = label(3.4, 0.9, 768, paintSign(theme, entry.title));
@@ -349,20 +427,29 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 	// a bay without a room on one side has a plain hall wall
 	for (let bay = 0; bay < rows; bay++) {
 		for (const side of [-1, 1]) {
-			if (bay * 2 + (side > 0 ? 1 : 0) >= options.rooms.length) wallZ(side * HALL, -bay * BAY, -bay * BAY - BAY);
+			if (bay * 2 + (side > 0 ? 1 : 0) >= options.rooms.length)
+				wallZ(side * HALL, -bay * BAY, -bay * BAY - BAY);
 		}
 	}
 
-	const fits = (rect: Rect, x: number, z: number, margin: number) => x - margin >= rect.x0 && x + margin <= rect.x1 && z - margin >= rect.z0 && z + margin <= rect.z1;
+	const fits = (rect: Rect, x: number, z: number, margin: number) =>
+		x - margin >= rect.x0 &&
+		x + margin <= rect.x1 &&
+		z - margin >= rect.z0 &&
+		z + margin <= rect.z1;
 
 	return {
 		blocked(x, z) {
-			if (!walkable.some((rect) => fits(rect, x, z, RADIUS))) return true;
+			if (!walkable.some(rect => fits(rect, x, z, RADIUS))) return true;
 
-			return obstacles.some((item) => Math.hypot(x - item.x, z - item.z) < item.r + RADIUS);
+			return obstacles.some(item => Math.hypot(x - item.x, z - item.z) < item.r + RADIUS);
 		},
 		roomAt(x, z) {
-			return roomRects.find(({ rect }) => x > rect.x0 && x < rect.x1 && z > rect.z0 && z < rect.z1)?.id ?? null;
+			return (
+				roomRects.find(
+					({ rect }) => x > rect.x0 && x < rect.x1 && z > rect.z0 && z < rect.z1,
+				)?.id ?? null
+			);
 		},
 		stationNear(x, z) {
 			let best: Station | null = null;
@@ -390,10 +477,14 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 		},
 		setRooms(rooms) {
 			for (const entry of rooms) {
-				signs.find((sign) => sign.id === entry.id)?.labels.forEach((item) => item.repaint(paintSign(theme, entry.title)));
+				signs
+					.find(sign => sign.id === entry.id)
+					?.labels.forEach(item => item.repaint(paintSign(theme, entry.title)));
 
 				for (const item of entry.items) {
-					spots.find((spot) => spot.id === item.id)?.plaque.repaint(paintPlaque(theme, item.n, item.title));
+					spots
+						.find(spot => spot.id === item.id)
+						?.plaque.repaint(paintPlaque(theme, item.n, item.title));
 				}
 			}
 		},
@@ -407,7 +498,9 @@ export function buildHall(THREE: ThreeModule, scene: Three.Scene, options: World
 				spot.tableMaterial.color.setHex(done ? theme.primary : theme.stoneDark);
 				spot.solidMaterial.color.setHex(done ? theme.primary : theme.primaryLight);
 				spot.solidMaterial.emissive.setHex(done ? theme.glow : 0x000000);
-				spot.bookMaterial.color.setHex(state.lecterns[spot.id] ? theme.primaryLight : theme.paper);
+				spot.bookMaterial.color.setHex(
+					state.lecterns[spot.id] ? theme.primaryLight : theme.paper,
+				);
 			}
 		},
 	};

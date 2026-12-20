@@ -1,14 +1,27 @@
 {
 	"name": "edu-packages",
 	"private": true,
-	"version": "0.0.0",
-	"description": "Packages for the EduDB apps (@wawjs/edu-*).",
-	"license": "MIT",
+	"type": "module",
 	"workspaces": [
 		"packages/*"
 	],
 	"scripts": {
-		"build": "npm run build --workspaces --if-present",
-		"pack": "npm pack --workspaces --pack-destination ."
+		"build": "node scripts/build.mjs",
+		"typecheck": "tsc -p tsconfig.json",
+		"format": "prettier --write \"**/*.{ts,mjs,json,md,css,yml}\"",
+		"format:check": "prettier --check \"**/*.{ts,mjs,json,css,yml}\"",
+		"changeset": "changeset",
+		"changeset:version": "changeset version && npm install --package-lock-only",
+		"release": "node scripts/release.mjs",
+		"release:dry-run": "node scripts/release.mjs --dry-run"
+	},
+	"devDependencies": {
+		"@changesets/changelog-github": "2.0.1",
+		"@changesets/cli": "3.2.0",
+		"@types/node": "24.19.4",
+		"@types/three": "0.187.0",
+		"prettier": "3.10.2",
+		"three": "0.187.0",
+		"typescript": "6.0.3"
 	}
 }

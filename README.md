@@ -3,9 +3,9 @@
 The shared packages of the EduDB apps (Maths, Chess and the apps that follow), published under the `@wawjs`
 scope on npm. The apps keep their lessons, ratings and accounts. The packages hold what every app repeats.
 
-| Package                                      | What it does                                                                                                                                   |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@wawjs/edu-world`](packages/edu-world)     | A walkable Three.js world: rooms with lecterns and tables. The app passes in the theme, the rooms and the callbacks.                           |
+| Package                                  | What it does                                                                                                         |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`@wawjs/edu-world`](packages/edu-world) | A walkable Three.js world: rooms with lecterns and tables. The app passes in the theme, the rooms and the callbacks. |
 
 More packages follow here: the ngx helpers the apps share, and the EduDB ranking rules.
 
@@ -21,10 +21,6 @@ package from npm, for example `npm i @wawjs/edu-world`.
 
 ## Release a package
 
-```bash
-npm login
-npm run build -w @wawjs/edu-world
-npm publish -w @wawjs/edu-world
-```
+Releases go through pull requests with Changesets, like the other WebArtWork packages: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Raise the version in the package first. Changes reach `master` through a pull request. License: MIT.
+License: MIT.
