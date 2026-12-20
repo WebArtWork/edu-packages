@@ -1,7 +1,7 @@
 import type * as Three from 'three';
-import { buildHall } from './hall';
+import { buildHall, type Hall } from './hall';
 import { resolveTheme } from './theme';
-import type { Station, WalkMode, WorldOptions, WorldScene } from './types';
+import type { Station, WalkMode, WorldCore, WorldOptions, WorldScene } from './types';
 
 const TURN = 1.8;
 const MOVEMENT = [
@@ -43,13 +43,54 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 
 	const camera = new THREE.PerspectiveCamera(65, 1, 0.05, 80);
 
+	function builtInHall(): Hall {
+		if (!options.rooms || !options.board) {
+			throw new Error('createWorld needs rooms and board, or a hall of its own.');
+		}
+
+		return buildHall(
+			THREE,
+			scene,
+			options as WorldOptions & {
+				rooms: NonNullable<WorldOptions['rooms']>;
+				board: NonNullable<WorldOptions['board']>;
+			},
+			theme,
+		);
+	}
+
+	function customHall(): Hall {
+		const own = options.hall!({ THREE, scene, camera });
+
+		return {
+			blocked: own.blocked,
+			roomAt: own.roomAt,
+			stationNear: () => null,
+			animate: (time, dt) => own.animate(time, dt, camera),
+			setRooms() {},
+			setBoard() {},
+			setState() {},
+			dispose: own.dispose,
+		};
+	}
+
 	camera.position.set(0, eye, 2.4);
 	camera.rotation.order = 'YXZ';
 	// the visitor starts facing the overview board on the entrance wall
 	camera.rotation.y = Math.PI;
 
-	const world = buildHall(THREE, scene, options, theme);
+	const world: Hall = options.hall ? customHall() : builtInHall();
 	const held = new Set<string>();
+	let tween: {
+		fromPosition: Three.Vector3;
+		toPosition: Three.Vector3;
+		fromRotation: Three.Quaternion;
+		toRotation: Three.Quaternion;
+		t: number;
+		seconds: number;
+		done?: () => void;
+	} | null = null;
+	const view = { top: 0, bottom: 0, on: false };
 	const events = new AbortController();
 	const listener = { signal: events.signal };
 	const pad = { forward: 0, right: 0 };
@@ -59,6 +100,33 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 	let room: string | null = null;
 	let near: Station | null = null;
 	let dirty = true;
+
+	/** The free part of the view between the page's panels, never less than a third of it. */
+	const freeInsets = () => {
+		const room = Math.max(0, host.clientHeight * 0.66 - 1);
+		const top = Math.min(view.top, room / 2);
+
+		return { top, bottom: Math.min(view.bottom, room - top) };
+	};
+	/** While framed, the view is the lower part of a taller one, so its centre is the centre of the free space. */
+	const applyView = () => {
+		const { clientWidth: width, clientHeight: height } = host;
+
+		if (!width || !height) return;
+
+		if (view.on) {
+			const { top, bottom } = freeInsets();
+			const full = height + top + bottom;
+
+			camera.aspect = width / full;
+			camera.setViewOffset(width, full, 0, bottom, width, height);
+		} else {
+			camera.clearViewOffset();
+			camera.aspect = width / height;
+		}
+
+		camera.updateProjectionMatrix();
+	};
 
 	const setMode = (next: WalkMode) => {
 		if (mode === next) return;
@@ -99,7 +167,7 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 		const station = near;
 
 		pause();
-		options.onUse(station);
+		options.onUse?.(station);
 	};
 
 	function look(dx: number, dy: number, rate: number) {
@@ -126,6 +194,10 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 
 			if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
 
+			if (options.onKeyDown?.(event, mode)) return;
+
+			if (mode === 'seated') return;
+
 			if (MOVEMENT.includes(event.code)) {
 				held.add(event.code);
 				event.preventDefault();
@@ -145,6 +217,8 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 	canvas.addEventListener(
 		'pointerdown',
 		event => {
+			if (options.onPointerDown?.(event, mode)) return;
+
 			if (mode !== 'drag' || event.button !== 0) return;
 
 			dragging = true;
@@ -164,6 +238,17 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 		listener,
 	);
 	canvas.addEventListener('pointerup', () => (dragging = false), listener);
+
+	if (options.onWheel) {
+		canvas.addEventListener(
+			'wheel',
+			event => {
+				if (options.onWheel?.(event, mode)) event.preventDefault();
+			},
+			{ signal: events.signal, passive: false },
+		);
+	}
+
 	canvas.addEventListener('lostpointercapture', () => (dragging = false), listener);
 	document.addEventListener(
 		'mousemove',
@@ -179,8 +264,8 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 		if (!width || !height) return;
 
 		renderer.setSize(width, height);
-		camera.aspect = width / height;
-		camera.updateProjectionMatrix();
+		applyView();
+		options.onResize?.();
 		dirty = true;
 	};
 	const observer = new ResizeObserver(resize);
@@ -195,7 +280,7 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 
 		previous = time;
 
-		const walking = mode !== 'paused';
+		const walking = mode !== 'paused' && mode !== 'seated' && !tween;
 		const key = (...codes: string[]) => Number(codes.some(code => held.has(code)));
 		const forward = walking
 			? THREE.MathUtils.clamp(
@@ -240,18 +325,86 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 
 		if (near?.id !== nextNear?.id || near?.kind !== nextNear?.kind) {
 			near = nextNear;
-			options.onNear(near);
+			options.onNear?.(near);
 		}
 
-		if (!options.reduceMotion) world.animate(time / 1000);
+		if (tween) {
+			dirty = true;
+			tween.t = Math.min(1, tween.t + dt / tween.seconds);
 
-		if (dirty || !options.reduceMotion) {
+			const eased = tween.t * tween.t * (3 - 2 * tween.t);
+
+			camera.position.lerpVectors(tween.fromPosition, tween.toPosition, eased);
+			camera.quaternion.slerpQuaternions(tween.fromRotation, tween.toRotation, eased);
+
+			if (tween.t >= 1) {
+				const done = tween.done;
+
+				tween = null;
+				done?.();
+			}
+		}
+
+		if (options.hall || !options.reduceMotion) world.animate(time / 1000, dt);
+
+		if (dirty || options.hall || !options.reduceMotion) {
 			renderer.render(scene, camera);
 			dirty = false;
 		}
 	});
 
+	const core: WorldCore = {
+		THREE,
+		scene,
+		camera,
+		canvas,
+		mode: () => mode,
+		setMode,
+		moveCamera(position, rotation, seconds, done) {
+			tween = {
+				fromPosition: camera.position.clone(),
+				toPosition: position,
+				fromRotation: camera.quaternion.clone(),
+				toRotation: rotation,
+				t: 0,
+				seconds,
+				done,
+			};
+		},
+		retarget(position, rotation) {
+			if (tween) {
+				tween.toPosition = position;
+				tween.toRotation = rotation;
+			} else {
+				camera.position.copy(position);
+				camera.quaternion.copy(rotation);
+			}
+
+			dirty = true;
+		},
+		moving: () => tween !== null,
+		setInsets(top, bottom) {
+			if (view.top === top && view.bottom === bottom) return;
+
+			view.top = top;
+			view.bottom = bottom;
+			applyView();
+			options.onResize?.();
+			dirty = true;
+		},
+		frame(on) {
+			view.on = on;
+			applyView();
+			dirty = true;
+		},
+		freeInsets,
+		requestRender() {
+			dirty = true;
+		},
+	};
+
 	return {
+		core,
 		enter,
 		pause,
 		use,
@@ -273,6 +426,7 @@ export async function createWorld(host: HTMLElement, options: WorldOptions): Pro
 		},
 		dispose() {
 			events.abort();
+			world.dispose?.();
 
 			if (document.pointerLockElement === canvas) document.exitPointerLock();
 

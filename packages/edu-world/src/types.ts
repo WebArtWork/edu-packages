@@ -26,7 +26,8 @@ export interface WorldBoard {
 	hint: string[];
 }
 
-export type WalkMode = 'paused' | 'locked' | 'drag';
+/** `seated` is for apps that put the visitor at a table: walking stops, the app handles the keys and clicks. */
+export type WalkMode = 'paused' | 'locked' | 'drag' | 'seated';
 
 /** Something the visitor can use: a lectern opens the lesson, a table opens a practice task. */
 export interface Station {
@@ -87,9 +88,34 @@ export interface WorldTheme {
 	solids?: (THREE: ThreeModule) => Three.BufferGeometry[];
 }
 
+/** What an app's own hall gets to build into. */
+export interface HallContext {
+	THREE: ThreeModule;
+	scene: Three.Scene;
+	camera: Three.PerspectiveCamera;
+}
+
+/**
+ * A hall the app builds itself, in place of the built-in hall of rooms, lecterns and tables. The engine keeps
+ * the walking, the looking, the camera, the touch pad and the cleanup; the hall keeps the geometry.
+ */
+export interface WorldHall {
+	/** Whether the visitor (a circle at x, z) may not stand there. */
+	blocked(x: number, z: number): boolean;
+	/** The id of the room at x, z, or null for the hall. */
+	roomAt(x: number, z: number): string | null;
+	/** Called every frame with the time and the step in seconds. */
+	animate(time: number, dt: number, camera: Three.PerspectiveCamera): void;
+	dispose?(): void;
+}
+
 export interface WorldOptions {
-	rooms: WorldRoom[];
-	board: WorldBoard;
+	/** The rooms of the built-in hall. Not needed with `hall`. */
+	rooms?: WorldRoom[];
+	/** The overview board of the built-in hall. Not needed with `hall`. */
+	board?: WorldBoard;
+	/** Builds the app's own hall instead of the built-in one. */
+	hall?: (context: HallContext) => WorldHall;
 	/** Missing fields fall back to the default theme. */
 	theme?: Partial<WorldTheme>;
 	/** Walking speed in metres per second. Default 5. */
@@ -101,10 +127,51 @@ export interface WorldOptions {
 	onMode(mode: WalkMode): void;
 	/** The visitor moved into a room, or back into the hall (null). */
 	onRoom(id: string | null): void;
-	/** The visitor stands next to a lectern or a table, or stepped away (null). */
-	onNear(station: Station | null): void;
-	/** The visitor used the station next to them (E, or the page's button). */
-	onUse(station: Station): void;
+	/** The visitor stands next to a lectern or a table, or stepped away (null). Built-in hall only. */
+	onNear?(station: Station | null): void;
+	/** The visitor used the station next to them (E, or the page's button). Built-in hall only. */
+	onUse?(station: Station): void;
+	/** A key went down while the world is active. Return true when the app handled it. */
+	onKeyDown?(event: KeyboardEvent, mode: WalkMode): boolean | void;
+	/** A pointer went down on the canvas. Return true when the app handled it. */
+	onPointerDown?(event: PointerEvent, mode: WalkMode): boolean | void;
+	/** The wheel turned over the canvas. Return true when the app handled it (the page does not scroll). */
+	onWheel?(event: WheelEvent, mode: WalkMode): boolean | void;
+	/** The canvas changed size. */
+	onResize?(): void;
+}
+
+/**
+ * The engine's handles, for apps that bring their own hall and need more than walking: a camera that moves
+ * to a seat, a view framed between the page's panels, the scene itself.
+ */
+export interface WorldCore {
+	THREE: ThreeModule;
+	scene: Three.Scene;
+	camera: Three.PerspectiveCamera;
+	canvas: HTMLCanvasElement;
+	/** The current mode. */
+	mode(): WalkMode;
+	setMode(mode: WalkMode): void;
+	/** Moves the camera to a position and rotation over some seconds, then calls `done`. Walking waits. */
+	moveCamera(
+		position: Three.Vector3,
+		rotation: Three.Quaternion,
+		seconds: number,
+		done?: () => void,
+	): void;
+	/** Changes where the camera is going: in a move it is the target, otherwise the camera jumps. */
+	retarget(position: Three.Vector3, rotation: Three.Quaternion): void;
+	/** Whether a camera move is running. */
+	moving(): boolean;
+	/** Frames the view between the page's panels (heights in pixels): the middle of the free space is the middle of the view. */
+	setInsets(top: number, bottom: number): void;
+	/** Turns the framing on or off (on while the visitor is seated). */
+	frame(on: boolean): void;
+	/** The free part of the view between the panels, never less than a third of it. */
+	freeInsets(): { top: number; bottom: number };
+	/** Draws a frame even when `reduceMotion` is on. */
+	requestRender(): void;
 }
 
 export interface WorldScene {
@@ -121,5 +188,7 @@ export interface WorldScene {
 	setBoard(board: WorldBoard): void;
 	/** Colours the lecterns of read lessons and the tables that were solved. */
 	setState(state: WorldState): void;
+	/** For apps with their own hall: the engine's handles. */
+	core: WorldCore;
 	dispose(): void;
 }
