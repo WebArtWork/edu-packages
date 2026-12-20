@@ -49,16 +49,17 @@ export interface Hall {
 	blocked(x: number, z: number): boolean;
 	roomAt(x: number, z: number): string | null;
 	stationNear(x: number, z: number): Station | null;
-	animate(seconds: number): void;
+	animate(seconds: number, dt: number): void;
 	setRooms(rooms: WorldRoom[]): void;
 	setBoard(board: WorldBoard): void;
 	setState(state: WorldState): void;
+	dispose?(): void;
 }
 
 export function buildHall(
 	THREE: ThreeModule,
 	scene: Three.Scene,
-	options: WorldOptions,
+	options: WorldOptions & { rooms: WorldRoom[]; board: WorldBoard },
 	theme: WorldTheme,
 ): Hall {
 	const root = new THREE.Group();
