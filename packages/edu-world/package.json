@@ -1,0 +1,43 @@
+{
+	"name": "@wawjs/edu-world",
+	"version": "0.1.0",
+	"description": "Three.js world for EduDB apps: a walkable set of rooms with interaction points. Themes, models and lesson content are passed in by each app.",
+	"license": "MIT",
+	"type": "module",
+	"main": "dist/index.js",
+	"module": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"sideEffects": false,
+	"peerDependencies": {
+		"three": ">=0.187.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"keywords": [
+		"edu",
+		"world",
+		"threejs",
+		"angular"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/WebArtWork/edu-packages.git",
+		"directory": "packages/edu-world"
+	},
+	"homepage": "https://github.com/WebArtWork/edu-packages/tree/master/packages/edu-world",
+	"author": "IT Kamianets",
+	"bugs": {
+		"url": "https://github.com/WebArtWork/edu-packages/issues"
+	}
+}
