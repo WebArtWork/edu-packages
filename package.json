@@ -1,0 +1,9 @@
+{
+	"name": "@wawjs/edu-world",
+	"version": "0.0.0",
+	"description": "Three.js world for EduDB apps: a walkable set of rooms with interaction points. Themes, models and lesson content are passed in by each app.",
+	"private": true,
+	"license": "MIT",
+	"keywords": ["edu", "world", "threejs", "angular"],
+	"repository": { "type": "git", "url": "git+https://github.com/WebArtWork/edu-world.git" }
+}
