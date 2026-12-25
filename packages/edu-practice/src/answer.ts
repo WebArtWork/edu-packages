@@ -87,7 +87,7 @@ export function check(problem: Problem, input: string | number[]): Verdict {
 		case 'order': {
 			const placed = input as number[];
 			const answer = problem.answer as number[];
-			if (new Set(placed).size !== answer.length)
+			if (placed.length !== answer.length || !answer.every(option => placed.includes(option)))
 				return { correct: false, score: 0, unreadable: true };
 			// the share of steps that come right after the one they should: one step out of place costs little
 			const next = new Map(answer.map((option, i) => [option, answer[i + 1]]));

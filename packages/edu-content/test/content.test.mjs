@@ -269,6 +269,10 @@ test('imports questions with their topic, and theories with gaps in their number
 		await write('content/questions/002.md', questions);
 		await assert.rejects(lintFiles(root, ['content/questions/002.md']), /"# 2\./);
 		await assert.rejects(importContent(root), /there is no theory 2/);
+
+		await rm(path.join(root, 'content/questions'), { recursive: true });
+		await importContent(root);
+		assert.deepEqual(JSON.parse(await read('src/data/practice/questions.json')), []);
 	} finally {
 		await done();
 	}

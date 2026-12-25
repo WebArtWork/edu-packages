@@ -306,6 +306,8 @@ test('gap, order and match answers', () => {
 	assert.deepEqual(check(order, [2, 0, 3, 1]), { correct: true, score: 1 });
 	assert.equal(check(order, [0, 3, 1, 2]).score, 2 / 3);
 	assert.equal(check(order, [2, 0, 3]).unreadable, true);
+	assert.equal(check(order, [2, 0, 3, 1, 2, 0, 3, 1]).unreadable, true);
+	assert.equal(check(order, [2, 0, 3, 7]).unreadable, true);
 
 	const match = { kind: 'match', answer: [1, 2, 0] };
 	assert.deepEqual(check(match, [1, 2, 0]), { correct: true, score: 1 });

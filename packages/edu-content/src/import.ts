@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -47,8 +48,10 @@ export async function importContent(
 	if (errors.length) throw new ContentError(errors);
 
 	await writeTheories(root, theories, groups);
-	if (questions.length) {
-		await mkdir(path.dirname(path.join(root, PATHS.bank)), { recursive: true });
+	// with no questions left the old bank is emptied; an app that never had one gets no file
+	const bank = path.join(root, PATHS.bank);
+	if (questions.length || existsSync(bank)) {
+		await mkdir(path.dirname(bank), { recursive: true });
 		await writeJson(root, PATHS.bank, questions);
 	}
 	await writeCompany(root, site, theories, groups);
