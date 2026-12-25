@@ -1,5 +1,17 @@
 # @wawjs/edu-content
 
+## 0.3.0
+
+### Minor Changes
+
+- [#16](https://github.com/WebArtWork/edu-packages/pull/16) [`cafbd14`](https://github.com/WebArtWork/edu-packages/commit/cafbd14d4413ba55a79458fbee424b4bb4ac2fb9) Thanks [@CrackerakiUA](https://github.com/CrackerakiUA)! - Reading and words, first of all for the language apps:
+
+    - A question may have a text to read first (`TEXT:` lines), and the new kind `quiz` asks several questions about it or fills its numbered gaps.
+    - `match` may have extra targets that are left over.
+    - `content/words` holds word lists, and `wordTemplates` asks every word by its meaning, by its translation and in its example.
+    - `| =` marks a text that is the same in both languages.
+    - Starter: the pages show texts and quizzes, long `match` options are listed by letter, and "Correct", "Partly correct" and "Finish" are translated.
+
 ## 0.2.1
 
 ### Patch Changes

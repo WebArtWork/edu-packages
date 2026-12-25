@@ -1,6 +1,6 @@
 {
 	"name": "@wawjs/create-edu-app",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "Starts a new learning app of the EduDB family: lessons, practice, a rating and a 3D world, ready for your content.",
 	"license": "MIT",
 	"type": "module",
