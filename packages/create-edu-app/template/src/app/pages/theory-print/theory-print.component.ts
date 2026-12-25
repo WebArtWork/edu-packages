@@ -4,6 +4,7 @@ import { I18nService } from '../../feature/i18n/i18n.service';
 import { TPipe } from '../../feature/i18n/t.pipe';
 import { THEORIES } from '../../feature/theory/theory.data';
 import { FULL_KEYS } from '../../feature/theory/theory.interface';
+import { HAS_DRAFTS } from '../../feature/theory/theory.reviews';
 import { langOf } from '../../feature/theory/theory.util';
 
 /** Every theory in one document, short or full by the route's `mode`. */
@@ -14,6 +15,7 @@ import { langOf } from '../../feature/theory/theory.util';
 export class TheoryPrintComponent {
 	private readonly _i18n = inject(I18nService);
 	protected readonly mode = inject(ActivatedRoute).snapshot.data['mode'] as 'short' | 'full';
+	protected readonly hasDrafts = HAS_DRAFTS;
 	protected readonly theories = THEORIES;
 	protected readonly keys = FULL_KEYS;
 	protected readonly lang = computed(() => langOf(this._i18n.language()));

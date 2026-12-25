@@ -172,5 +172,8 @@
 	"Choose a pair for every item.": "Оберіть пару до кожного пункту.",
 	"__NAME__": "__NAME_UA__",
 	"About": "Про застосунок",
-	"No questions for this topic yet.": "Для цієї теми поки немає запитань."
+	"No questions for this topic yet.": "Для цієї теми поки немає запитань.",
+	"Draft: a teacher has not checked this lesson yet. If you see a mistake, tell us.": "Чернетка: учитель ще не перевірив цей урок. Якщо помітите помилку, напишіть нам.",
+	"Checked by {by}, {date}": "Перевірено: {by}, {date}",
+	"Some lessons are drafts: a teacher has not checked them yet.": "Деякі уроки є чернетками: учитель ще не перевірив їх."
 }

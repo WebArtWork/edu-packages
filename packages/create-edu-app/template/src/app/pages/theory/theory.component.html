@@ -2,6 +2,11 @@
 	<h1 class="sr-only md:not-sr-only md:text-xl md:font-semibold md:tracking-tight">
 		{{ 'Theory' | t }}
 	</h1>
+	@if (hasDrafts) {
+		<p class="ds-alert m-0">
+			{{ 'Some lessons are drafts: a teacher has not checked them yet.' | t }}
+		</p>
+	}
 	<label class="flex flex-col gap-2 text-sm" for="theory-search"
 		>{{ 'Search theories' | t }}
 		<input

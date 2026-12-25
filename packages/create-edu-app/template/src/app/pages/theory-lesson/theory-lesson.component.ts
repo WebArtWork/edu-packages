@@ -6,6 +6,7 @@ import { TPipe } from '../../feature/i18n/t.pipe';
 import { groupLabel, groupOf } from '../../feature/theory/theory.catalog';
 import { Theory } from '../../feature/theory/theory.interface';
 import { FULL_KEYS } from '../../feature/theory/theory.interface';
+import { THEORY_REVIEWS } from '../../feature/theory/theory.reviews';
 import { TheoryProgressService } from '../../feature/theory/theory-progress.service';
 import { langOf, neighbours, relatedParts } from '../../feature/theory/theory.util';
 
@@ -20,6 +21,7 @@ export class TheoryLessonComponent {
 	private readonly _i18n = inject(I18nService);
 
 	protected readonly theory = inject(ActivatedRoute).snapshot.data['content'] as Theory;
+	protected readonly review = THEORY_REVIEWS[this.theory.n];
 	protected readonly near = neighbours(this.theory);
 	protected readonly keys = FULL_KEYS;
 

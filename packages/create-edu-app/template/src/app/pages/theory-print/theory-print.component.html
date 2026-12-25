@@ -9,6 +9,11 @@
 	<h1 class="text-2xl font-semibold tracking-tight">
 		{{ (mode === 'short' ? 'Short theories' : 'Full theories') | t }}
 	</h1>
+	@if (hasDrafts) {
+		<p class="ds-alert m-0">
+			{{ 'Some lessons are drafts: a teacher has not checked them yet.' | t }}
+		</p>
+	}
 
 	@for (theory of theories; track theory.slug) {
 		<article class="flex flex-col gap-2 break-inside-avoid-page">
