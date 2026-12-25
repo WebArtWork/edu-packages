@@ -1,6 +1,6 @@
 {
 	"name": "@wawjs/edu-world",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Three.js world for EduDB apps: a walkable set of rooms with interaction points. Themes, models and lesson content are passed in by each app.",
 	"license": "MIT",
 	"type": "module",
