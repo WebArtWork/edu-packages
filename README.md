@@ -8,6 +8,7 @@ scope on npm. The apps keep their lessons, ratings and accounts. The packages ho
 | [`@wawjs/edu-world`](packages/edu-world)       | A walkable Three.js world: rooms with lecterns and tables. The app passes in the theme, the rooms and the callbacks. |
 | [`@wawjs/edu-practice`](packages/edu-practice) | The practice engine: problems, answer checking, rating, ranks, mistakes and races. No framework.                     |
 | [`@wawjs/edu-content`](packages/edu-content)   | Lesson tools: bilingual Markdown into app data and page SEO, with checks and the sitemap.                            |
+| [`@wawjs/edu-online`](packages/edu-online)     | Classes, tournaments and live races in Firestore, shared by all apps.                                                |
 
 More packages follow here. An app installs only the ones it wants: its pages and its content stay its own.
 
