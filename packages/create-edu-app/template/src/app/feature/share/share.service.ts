@@ -40,9 +40,10 @@ export class ShareService {
 			clearTimeout(this._copiedTimer);
 			this._copiedTimer = setTimeout(() => this.copied.set(false), 2000);
 		};
-		navigator.clipboard
-			.writeText(url)
-			.then(done, () => _legacyCopy(this._document, url) && done());
+		const legacy = () => _legacyCopy(this._document, url) && done();
+		// an address without https has no Clipboard API at all
+		if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, legacy);
+		else legacy();
 	}
 }
 
