@@ -34,6 +34,8 @@ const stop = await online.rounds.watchResults(id, round.id, results => show(resu
 - **The clock belongs to the server.** Both times of a result are server times, and answers count one at a time.
 - **A right answer is not proved.** The browser says whether an answer was right, so a race is for fun, not for a
   grade or a prize.
+- **Someone the owner takes off the email list** keeps their results until the owner deletes the class: from then on
+  `forget()` cannot see that class.
 - A request without a signed-in person throws `SignInError`.
 
 License: MIT.

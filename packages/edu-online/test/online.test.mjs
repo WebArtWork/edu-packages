@@ -100,6 +100,30 @@ test('forgets a person in the classes of every app', async () => {
 	assert.ok(store.has(`edu_classes/${invited}`), 'the class of another person stays');
 });
 
+test('leaving takes the results along', async () => {
+	const id = await ann.classes.createTournament({ title: 'One', topic: 'mixed' });
+	await bo.classes.join(await bo.classes.get(id));
+	const round = await ann.rounds.start(id, 'mixed', 3);
+	await bo.rounds.begin(id, round.id);
+	await bo.classes.leave(await bo.classes.get(id));
+	assert.deepEqual(await ann.rounds.results(id, round.id), []);
+});
+
+test('reads past the first page', async () => {
+	const maths = person('ann', 'maths');
+	for (let i = 0; i < 201; i++) await maths.classes.create({ ...lesson, title: `${i}` });
+	for (const path of [...store.keys()])
+		store.set(`${path}/rounds/r`, { createdAt: 0 }).set(`${path}/rounds/r/results/bo`, {});
+	const id = await ann.classes.create(lesson);
+	assert.deepEqual(
+		(await ann.classes.list()).map(item => item.id),
+		[id],
+	);
+	assert.equal((await maths.classes.list()).length, 201);
+	await bo.classes.forget();
+	assert.ok(![...store.keys()].some(path => path.endsWith('/bo')));
+});
+
 test('the schedule and the clock', () => {
 	const item = { days: [0, 2], time: '23:30', duration: 60 };
 	// Tuesday 00:10: the lesson of Monday is still on

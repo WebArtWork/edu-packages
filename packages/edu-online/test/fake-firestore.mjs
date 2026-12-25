@@ -51,6 +51,7 @@ export const doc = collection;
 export const where = (field, op, value) => ({
 	test: data => (op === '==' ? data[field] === value : data[field]?.includes(value)),
 });
+export const startAfter = last => ({ after: last.ref.path });
 export const limit = max => ({ max });
 export const orderBy = field => ({ field });
 export const query = (from, ...parts) => ({ path: from.path, parts });
@@ -66,11 +67,14 @@ export async function getDocs({ path, parts = [] }) {
 	const depth = path.split('/').length + 1;
 	let docs = [...store.keys()]
 		.filter(key => key.startsWith(`${path}/`) && key.split('/').length === depth)
+		.sort()
 		.map(snapshot);
 	for (const { test } of parts) if (test) docs = docs.filter(item => test(item.data()));
 	// newest first is the only order the package asks for
 	if (parts.some(part => part.field))
 		docs.sort((a, b) => b.data().createdAt.ms - a.data().createdAt.ms);
+	const after = parts.find(part => part.after)?.after;
+	if (after) docs = docs.filter(item => item.ref.path > after);
 	docs = docs.slice(0, parts.find(part => part.max)?.max);
 	for (const { ref } of docs) ask('list', ref.path);
 	return { docs };

@@ -1,9 +1,13 @@
-import type { Firestore } from 'firebase/firestore';
+import type {
+	Firestore,
+	QueryDocumentSnapshot,
+	QueryFieldFilterConstraint,
+} from 'firebase/firestore';
 import { CLASSES, context, deleteAll, sdk, toDate } from './firestore.js';
 import type { ClassInput, ClassItem, ClassKind, OnlineOptions } from './types.js';
 
-/** Read per query, over all apps. */
-const MAX_LIST = 200;
+/** Read at a time; a query goes on until nothing is left. */
+const PAGE = 200;
 
 export interface Classes {
 	/** The classes and tournaments of this app that you own or play in, newest first. */
@@ -20,7 +24,10 @@ export interface Classes {
 	remove(id: string): Promise<void>;
 	/** Joins with the invite link. */
 	join(item: ClassItem): Promise<void>;
-	/** Leaves a class joined with the link. People invited by email are removed by the owner. */
+	/**
+	 * Leaves a class joined with the link and deletes your results there. People invited by email are removed by
+	 * the owner.
+	 */
 	leave(item: ClassItem): Promise<void>;
 	/**
 	 * For account deletion: your classes, your results and your memberships in the classes of every app.
@@ -30,23 +37,37 @@ export interface Classes {
 }
 
 export function createClasses(options: OnlineOptions): Classes {
-	/** Everything of every app: a query per app would need its own index. */
+	/** Everything of every app: a filter by app as well would need an index for every query. */
 	const mine = async () => {
 		const { db, uid, invited } = await context(options);
-		const { collection, getDocs, limit, query, where } = await sdk();
-		const classes = collection(db, CLASSES);
-		const filters = [
-			where('ownerUid', '==', uid),
-			where('memberUids', 'array-contains', uid),
-			...(invited ? [where('emails', 'array-contains', invited)] : []),
-		];
-		const found = await Promise.all(
-			filters.map(filter => getDocs(query(classes, filter, limit(MAX_LIST)))),
-		);
-		const items = new Map(
-			found.flatMap(({ docs }) => docs.map(item => [item.id, toClass(item.id, item.data())])),
-		);
+		const { collection, getDocs, limit, query, startAfter, where } = await sdk();
+		const items = new Map<string, ClassItem>();
+		const readAll = async (filter: QueryFieldFilterConstraint) => {
+			let last: QueryDocumentSnapshot | undefined;
+			for (;;) {
+				const page = [filter, ...(last ? [startAfter(last)] : []), limit(PAGE)];
+				const { docs } = await getDocs(query(collection(db, CLASSES), ...page));
+				for (const item of docs) items.set(item.id, toClass(item.id, item.data()));
+				if (docs.length < PAGE) return;
+				last = docs.at(-1);
+			}
+		};
+		await Promise.all([
+			readAll(where('ownerUid', '==', uid)),
+			readAll(where('memberUids', 'array-contains', uid)),
+			...(invited ? [readAll(where('emails', 'array-contains', invited))] : []),
+		]);
 		return { db, uid, items: [...items.values()] };
+	};
+
+	/** Deleting a result that does not exist is allowed, so they are not read first. */
+	const removeResults = async (db: Firestore, uid: string, id: string) => {
+		const { collection, doc, getDocs } = await sdk();
+		const rounds = await getDocs(collection(db, CLASSES, id, 'rounds'));
+		await deleteAll(
+			db,
+			rounds.docs.map(round => doc(round.ref, 'results', uid)),
+		);
 	};
 
 	const api: Classes = {
@@ -124,32 +145,18 @@ export function createClasses(options: OnlineOptions): Classes {
 		async leave(item) {
 			const { db, uid } = await context(options);
 			if (!item.memberUids.includes(uid)) return;
+			// first the results: the rules show the rounds only to members
+			await removeResults(db, uid, item.id);
 			const { arrayRemove, doc, updateDoc } = await sdk();
 			await updateDoc(doc(db, CLASSES, item.id), { memberUids: arrayRemove(uid) });
 		},
 
 		async forget() {
-			const { collection, doc, getDocs } = await sdk();
-			// a query has a limit, so again until nothing is left to leave or to delete
-			const done = new Set<string>();
-			for (;;) {
-				const { db, uid, items } = await mine();
-				const left = items.filter(item => !done.has(item.id));
-				if (!left.length) return;
-				for (const item of left) {
-					done.add(item.id);
-					if (item.ownerUid === uid) {
-						await removeClass(db, item.id);
-						continue;
-					}
-					const rounds = await getDocs(collection(db, CLASSES, item.id, 'rounds'));
-					// deleting a result that does not exist is allowed, so they are not read first
-					await deleteAll(
-						db,
-						rounds.docs.map(round => doc(round.ref, 'results', uid)),
-					);
-					await api.leave(item);
-				}
+			const { db, uid, items } = await mine();
+			for (const item of items) {
+				if (item.ownerUid === uid) await removeClass(db, item.id);
+				else if (item.memberUids.includes(uid)) await api.leave(item);
+				else await removeResults(db, uid, item.id);
 			}
 		},
 	};
