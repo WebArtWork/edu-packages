@@ -1,0 +1,86 @@
+@let kind = problem().kind;
+@if (typed()) {
+	<label class="flex flex-col gap-2 text-sm">
+		{{ 'Your answer' | t }}
+		<input
+			#field
+			class="ds-input"
+			type="text"
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
+			[value]="answer()"
+			[readOnly]="locked()"
+			(input)="onType($event)"
+			(keydown.enter)="enter.emit()"
+		/>
+	</label>
+} @else if (kind === 'order') {
+	<p class="m-0 text-sm text-mute">{{ 'Move the steps into the right order.' | t }}</p>
+	<ol class="m-0 flex list-none flex-col gap-2 p-0">
+		@for (option of chosen(); track option; let place = $index) {
+			<li class="flex items-center gap-3 rounded-lg border border-line px-3 py-2">
+				<span class="text-sm tabular-nums text-mute" aria-hidden="true">{{ place + 1 }}</span>
+				<span class="min-w-0 flex-1 text-base">{{ options()[option] }}</span>
+				@if (!locked()) {
+					<button
+						class="ds-btn ds-btn-ghost size-10 !p-0 aria-disabled:opacity-40"
+						type="button"
+						[attr.aria-disabled]="place === 0"
+						[attr.aria-label]="('Move up' | t) + ': ' + options()[option]"
+						(click)="move(place, -1, $event)"
+					>
+						↑
+					</button>
+					<button
+						class="ds-btn ds-btn-ghost size-10 !p-0 aria-disabled:opacity-40"
+						type="button"
+						[attr.aria-disabled]="place === chosen().length - 1"
+						[attr.aria-label]="('Move down' | t) + ': ' + options()[option]"
+						(click)="move(place, 1, $event)"
+					>
+						↓
+					</button>
+				}
+			</li>
+		}
+	</ol>
+} @else if (kind === 'match') {
+	<div class="flex flex-col gap-3">
+		@for (option of options(); track $index; let i = $index) {
+			<label class="flex flex-col gap-1.5 rounded-lg border border-line px-3 py-2.5">
+				<span class="text-base">{{ option }}</span>
+				<select class="ds-input w-full" [disabled]="locked()" (change)="pair(i, $event)">
+					<option value="-1" [selected]="chosen()[i] === -1">{{ 'Choose' | t }}</option>
+					@for (target of targets(); track $index) {
+						<option [value]="$index" [selected]="chosen()[i] === $index">{{ target }}</option>
+					}
+				</select>
+			</label>
+		}
+	</div>
+} @else {
+	<fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+		<legend class="sr-only">{{ 'Options' | t }}</legend>
+		@for (option of options(); track $index) {
+			<label
+				class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5"
+			>
+				<input
+					[type]="kind === 'choice' ? 'radio' : 'checkbox'"
+					name="option"
+					[checked]="chosen().includes($index)"
+					[disabled]="locked()"
+					(change)="toggle($index)"
+				/>
+				<span class="text-base">{{ option }}</span>
+			</label>
+		}
+	</fieldset>
+	@if (kind === 'multi') {
+		<p class="m-0 text-sm text-mute">{{ 'Select every correct option.' | t }}</p>
+	}
+}
+@if (unreadable()) {
+	<p class="m-0 text-sm text-mute" role="alert">{{ hint() | t }}</p>
+}

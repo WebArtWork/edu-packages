@@ -1,0 +1,42 @@
+<section class="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-10 pt-4 sm:px-6">
+	@if (problem(); as current) {
+		@if (outcome(); as result) {
+			<article class="ds-card flex flex-col gap-4 p-5 sm:p-6" role="status">
+				<p class="m-0 text-lg leading-relaxed">{{ current.text[lang()] }}</p>
+				<div class="flex flex-col gap-2 rounded-lg bg-soft p-4">
+					<p class="m-0 flex flex-wrap items-baseline gap-x-3 font-semibold">
+						{{ result.verdict.correct ? 'Correct' : (result.verdict.score > 0 ? 'Partly correct' : 'Not quite') | t }}
+						<span class="text-sm tabular-nums" [class.text-success]="result.delta > 0" [class.text-danger]="result.delta < 0">
+							{{ result.delta > 0 ? '+' : '' }}{{ result.delta }}
+						</span>
+					</p>
+					@if (result.rankChange === 'up') {
+						<p class="m-0 text-sm font-semibold">{{ 'Rank up' | t }}: {{ rankName() }}</p>
+					} @else if (result.rankChange === 'down') {
+						<p class="m-0 text-sm font-semibold">{{ 'Rank down' | t }}: {{ rankName() }}</p>
+					}
+					@if (!result.verdict.correct) {
+						<p class="m-0 text-sm">{{ 'Correct answer' | t }}: <strong>{{ correctText() }}</strong></p>
+					}
+					<p class="m-0 text-sm leading-relaxed">{{ current.solution[lang()] }}</p>
+					@if (theorySlug(); as slug) {
+						<a class="self-start text-sm underline underline-offset-4" [routerLink]="['/theory', slug]">{{ 'Read the theory' | t }} →</a>
+					}
+					<app-ask-link [path]="theorySlug() ? '/theory/' + theorySlug() : ''" [title]="current.text[lang()]" [question]="current.id" />
+				</div>
+				<div class="flex flex-wrap gap-2">
+					<button class="ds-btn ds-btn-primary" type="button" (click)="next()">{{ 'Next' | t }}</button>
+				</div>
+			</article>
+		} @else {
+			<app-problem-card [problem]="current" (submitted)="answered($event)" />
+			<div>
+				<button class="ds-btn ds-btn-outline" type="button" (click)="giveUp()">{{ 'I do not know' | t }}</button>
+			</div>
+		}
+	} @else if (ready()) {
+		<div class="ds-card items-start gap-3 p-5">
+			<p>{{ 'No questions for this topic yet.' | t }}</p>
+		</div>
+	}
+</section>
