@@ -35,7 +35,7 @@ export function createBank(
 	const build = (id: string): Problem | null => {
 		const [templateId, seed] = id.split(':');
 		const template = byId.get(templateId);
-		if (!template || !seed) return null;
+		if (!template || !/^\d+$/.test(seed ?? '')) return null;
 		const { make, ...rest } = template;
 		return { ...rest, id, template: template.id, ...template.make(createRng(Number(seed))) };
 	};

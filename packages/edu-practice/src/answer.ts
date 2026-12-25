@@ -10,14 +10,18 @@ export function parseNumber(input: string): number {
 	return /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
 }
 
-/** Several numbers separated by ; , or "and"/"і"/"та". A comma between digits with a space after it separates. */
+/**
+ * Several numbers separated by ; , or "and"/"і"/"та". A comma between digits with a space after it separates.
+ * Empty when any of them is not a number: a part that cannot be read is never just left out.
+ */
 export function parseNumbers(input: string): number[] {
-	return input
+	const values = input
 		.replace(/(?<!\p{L})(and|і|та)(?!\p{L})/giu, ';')
 		.replace(/,\s+/g, ';')
 		.split(/[;|]/)
-		.map(part => parseNumber(part))
-		.filter(value => !Number.isNaN(value));
+		.filter(part => part.trim())
+		.map(part => parseNumber(part));
+	return values.some(value => Number.isNaN(value)) ? [] : values;
 }
 
 const close = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));

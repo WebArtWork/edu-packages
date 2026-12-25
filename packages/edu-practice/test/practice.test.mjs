@@ -54,6 +54,14 @@ test('reads numbers the way people type them', () => {
 	for (const typed of ['2; 3', '2, 3', '2 and 3', '2 і 3', '2 та 3'])
 		assert.deepEqual(parseNumbers(typed), [2, 3], typed);
 	assert.deepEqual(parseNumbers('2,5; 3'), [2.5, 3]);
+	assert.deepEqual(parseNumbers('2; 3;'), [2, 3]);
+	const roots = { kind: 'roots', answer: [1, 5] };
+	for (const typed of ['1; 5; 1/0', '1; 5; x', 'x = 1; 5'])
+		assert.deepEqual(
+			check(roots, typed),
+			{ correct: false, score: 0, unreadable: true },
+			typed,
+		);
 });
 
 test('checks every kind of answer', () => {

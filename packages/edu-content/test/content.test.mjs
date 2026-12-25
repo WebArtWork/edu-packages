@@ -128,3 +128,11 @@ test('explains a wrong title and wrong sections', () => {
 	assert.equal(parsed, null);
 	assert.equal(errors.length, 2);
 });
+
+test('a file cut off after its last heading is an error, not a crash', () => {
+	const source = theory(1);
+	const cut = source.slice(0, source.indexOf('### UA: Детально') + '### UA: Детально'.length);
+	const parsed = parseTheory(cut, 1);
+	assert.equal(parsed.theory, null);
+	assert.ok(parsed.errors.includes('UA: Детально: empty'), parsed.errors.join('\n'));
+});

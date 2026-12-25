@@ -63,7 +63,8 @@ export function parseTheory(
 		return { theory: null, errors };
 	}
 	const sections = text
-		.split(/^### .+\n/gm)
+		// a file may end right after its last heading
+		.split(/^### .+(?:\n|$)/gm)
 		.slice(1)
 		.map(section => section.trim());
 	sections.forEach((section, i) => {

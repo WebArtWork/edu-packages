@@ -78,6 +78,7 @@ async function writeCompany(root: string, site: Site, theories: Theory[], groups
 			.replaceAll('{theories}', String(theories.length))
 			.replaceAll('{topics}', String(groups.length));
 	const { image } = site;
+	const siteUrl = site.siteUrl.replace(/\/$/, '');
 	const description = fill(site.description);
 	const pageSeo: Record<string, PageSeo> = { '/': { title: site.title, description, image } };
 	for (const [route, page] of Object.entries(site.pages))
@@ -96,8 +97,8 @@ async function writeCompany(root: string, site: Site, theories: Theory[], groups
 		name: site.name,
 		title: site.title,
 		description,
-		siteUrl: site.siteUrl,
-		image: site.siteUrl + site.logo,
+		siteUrl,
+		image: siteUrl + site.logo,
 		logo: site.logo,
 		defaultSeo: { ...company.defaultSeo, title: site.title, description, image },
 		pageSeo,
