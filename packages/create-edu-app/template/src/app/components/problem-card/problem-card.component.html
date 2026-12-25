@@ -1,0 +1,14 @@
+<article class="ds-card flex flex-col gap-5 p-5 sm:p-6">
+	<p class="m-0 text-lg leading-relaxed">{{ problem().text[lang()] }}</p>
+	<app-answer-input
+		[problem]="problem()"
+		[(answer)]="answer"
+		[unreadable]="unreadable()"
+		(enter)="submit()"
+	/>
+	<div class="flex flex-wrap gap-2">
+		<button class="ds-btn ds-btn-primary" type="button" (click)="submit()">
+			{{ 'Answer' | t }}
+		</button>
+	</div>
+</article>

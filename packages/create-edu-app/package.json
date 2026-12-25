@@ -1,0 +1,47 @@
+{
+	"name": "@wawjs/create-edu-app",
+	"version": "0.1.0",
+	"description": "Starts a new learning app of the EduDB family: lessons, practice, a rating and a 3D world, ready for your content.",
+	"license": "MIT",
+	"type": "module",
+	"main": "dist/index.js",
+	"module": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"bin": {
+		"create-edu-app": "dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"template",
+		"README.md"
+	],
+	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
+	"keywords": [
+		"edu",
+		"angular",
+		"starter",
+		"create"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/WebArtWork/edu-packages.git",
+		"directory": "packages/create-edu-app"
+	},
+	"homepage": "https://github.com/WebArtWork/edu-packages/tree/master/packages/create-edu-app",
+	"author": "IT Kamianets",
+	"bugs": {
+		"url": "https://github.com/WebArtWork/edu-packages/issues"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}

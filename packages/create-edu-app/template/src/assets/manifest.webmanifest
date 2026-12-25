@@ -1,0 +1,13 @@
+{
+  "background_color": "#282828",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "name": "__NAME__",
+  "short_name": "__NAME__"
+}
