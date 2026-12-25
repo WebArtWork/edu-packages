@@ -4,6 +4,13 @@ import { checkTogether, LANGS, PARTS, type Theory, type TheoryGroup } from './th
 const escape = (value: string) =>
 	value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
+/** The pieces of a text as a page shows it: code stands between backticks, and ⏎ parts the lines of a program. */
+const pieces = (value: string) =>
+	value
+		.split('`')
+		.map((piece, i) => escape(i % 2 ? piece.replaceAll('⏎', '\n') : piece))
+		.filter(Boolean);
+
 /**
  * Checks the imported data against itself and the page SEO. With `built`, it also checks that every
  * prerendered page really holds its theory. Throws a ContentError with every problem found.
@@ -80,7 +87,7 @@ async function checkBuilt(
 		if (full !== null)
 			for (const part of PARTS)
 				expect(
-					full.includes(escape(theory.full.en[part])),
+					pieces(theory.full.en[part]).every(piece => full.includes(piece)),
 					`${route}: ${part} missing from the full print`,
 				);
 	}

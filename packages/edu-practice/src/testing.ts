@@ -68,7 +68,9 @@ function checkProblem(problem: Problem, where: string): void {
 		for (const part of ['text', 'solution'] as const) {
 			const value = problem[part][lang];
 			ensure(value.length > 10, `${where}: ${lang} ${part} is missing`);
-			for (const bad of ['NaN', 'undefined', 'Infinity', '[object'])
+			// the number NaN, but not the formula NaNO₃
+			ensure(!/NaN(?![\p{L}₀-₉])/u.test(value), `${where}: ${lang} ${part} contains NaN`);
+			for (const bad of ['undefined', 'Infinity', '[object'])
 				ensure(!value.includes(bad), `${where}: ${lang} ${part} contains ${bad}`);
 			ensure(!value.includes('\u2014'), `${where}: ${lang} ${part} has an em dash`);
 		}
