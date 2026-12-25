@@ -35,20 +35,31 @@ export interface TheoryGroup {
 
 const SECTIONS = ['EN: Short', 'EN: Detailed', 'UA: Коротко', 'UA: Детально'];
 
-const slugOf = (n: number, title: string) =>
+/** Letters that are not a plain letter with a mark, so that normalizing does not take them apart. */
+const LETTERS: Record<string, string> = { ł: 'l', đ: 'd', ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss' };
+const withoutAccents = (text: string) =>
+	text
+		.normalize('NFD')
+		.replace(/\p{M}/gu, '')
+		.replace(/[łđøœæß]/g, letter => LETTERS[letter]);
+
+const slugOf = (n: number, title: string, foldAccents: boolean) =>
 	`${String(n).padStart(3, '0')}-` +
-	title
-		.toLowerCase()
+	(foldAccents ? withoutAccents(title.toLowerCase()) : title.toLowerCase())
 		.replace(/['’]/g, '')
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '')
 		.slice(0, 65)
 		.replace(/-$/, '');
 
-/** Reads one theory file. `errors` lists everything wrong with it, so a batch is fixed in one go. */
+/**
+ * Reads one theory file. `errors` lists everything wrong with it, so a batch is fixed in one go.
+ * `foldAccents` is the setting of `site.json`.
+ */
 export function parseTheory(
 	source: string,
 	n: number,
+	foldAccents = false,
 ): { theory: Theory | null; errors: string[] } {
 	const errors: string[] = [];
 	const text = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
@@ -98,7 +109,7 @@ export function parseTheory(
 		errors,
 		theory: {
 			n,
-			slug: slugOf(n, title[2]),
+			slug: slugOf(n, title[2], foldAccents),
 			title: { en: title[2], ua: title[3] },
 			short: { en: sections[0], ua: sections[2] },
 			labels: { en: full.en.map(part => part.label), ua: full.ua.map(part => part.label) },

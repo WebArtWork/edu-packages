@@ -46,7 +46,7 @@
 		"@types/express": "5.0.6",
 		"@types/node": "25.9.12",
 		"@types/three": "^0.187.0",
-		"@wawjs/edu-content": "^0.3.0",
+		"@wawjs/edu-content": "^0.4.0",
 		"esbuild": "0.28.2",
 		"ng-packagr": "22.3.0",
 		"postcss": "8.5.34",

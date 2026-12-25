@@ -31,7 +31,7 @@ export async function importContent(
 	const errors: string[] = [];
 	const theories: Theory[] = [];
 	for (const { file, n } of files) {
-		const parsed = parseTheory(await readText(root, file), n);
+		const parsed = parseTheory(await readText(root, file), n, site.foldAccents);
 		errors.push(...parsed.errors.map(error => `${file}: ${error}`));
 		if (parsed.theory) theories.push(parsed.theory);
 	}

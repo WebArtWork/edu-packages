@@ -34,6 +34,11 @@ export interface Site {
 	/** The preview image of pages that have none of their own. */
 	image: string;
 	logo: string;
+	/**
+	 * Accented letters stay in the address of a lesson as plain ones: "Présent" is `present`, not `pr-sent`.
+	 * Off by default, because it changes the addresses of an app that is already online.
+	 */
+	foldAccents?: boolean;
 	/** The SEO of every page except the home page and the theories, by route. */
 	pages: Record<string, PageSeo>;
 }
