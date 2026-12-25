@@ -200,6 +200,15 @@ test('the template checks pass good templates and catch bad ones', () => {
 	assert.throws(() => checkTemplates(broken({ answer: NaN })), /answer NaN/);
 	assert.throws(() => checkTemplates(broken({ answer: 1 / 3 })), /long decimal/);
 	assert.throws(
+		() => checkTemplates(broken({ solution: bi('The sum is NaN.', 'Сума дорівнює NaN.') })),
+		/contains NaN/,
+	);
+	assert.doesNotThrow(() =>
+		checkTemplates(broken({ solution: bi('The salt is NaNO₃.', 'Це сіль NaNO₃.') }), {
+			seeds: 50,
+		}),
+	);
+	assert.throws(
 		() => checkTemplates(broken({ solution: bi('One \u2014 two, three', 'Один, два, три') })),
 		/em dash/,
 	);
