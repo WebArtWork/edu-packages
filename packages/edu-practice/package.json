@@ -1,6 +1,6 @@
 {
 	"name": "@wawjs/edu-practice",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Practice engine for the EduDB apps: problems, answer checking, rating, ranks, review of mistakes and races. No framework, no storage.",
 	"license": "MIT",
 	"type": "module",
