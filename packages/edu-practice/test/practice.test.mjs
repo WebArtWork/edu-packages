@@ -1,6 +1,10 @@
+// the daylight saving test needs a zone that has it
+process.env.TZ = 'Europe/Kyiv';
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+	answerText,
 	check,
 	createBank,
 	currentStreak,
@@ -196,4 +200,35 @@ test('the template checks pass good templates and catch bad ones', () => {
 		() => checkTemplates(templates, { solvers: { nope: () => 1 } }),
 		/unknown template/,
 	);
+});
+
+test('the shown answer is accepted when it is typed back', () => {
+	const shown = (kind, answer) => {
+		const text = answerText({ kind, answer });
+		assert.ok(check({ kind, answer }, text).correct, text);
+		return text;
+	};
+	assert.equal(shown('number', 1 / 3), '1/3');
+	assert.equal(shown('number', -22 / 7), '-22/7');
+	assert.equal(shown('number', 0.125), '0.125');
+	assert.equal(shown('roots', [2 / 3, -4]), '2/3; -4');
+	shown('number', Math.PI);
+	shown('number', Math.SQRT2 * 1000);
+});
+
+test('an option chosen twice counts once', () => {
+	const problem = { kind: 'multi', answer: [0, 2], options: ['a', 'b', 'c'] };
+	assert.deepEqual(check(problem, [0, 0]), { correct: false, score: 0.5 });
+	assert.deepEqual(check(problem, [0, 0, 0]), { correct: false, score: 0.5 });
+	assert.deepEqual(check(problem, [2, 0, 2]), { correct: true, score: 1 });
+});
+
+test('the streak survives the 23 hour day', () => {
+	const problem = { id: 'a:1', group: 'g', rating: 1000 };
+	const right = { correct: true, score: 1 };
+	const sunday = new Date(2026, 2, 29, 12).getTime();
+	const monday = new Date(2026, 2, 30, 0, 30).getTime();
+	const first = recordAnswer(emptyProgress(), problem, right, { now: sunday });
+	assert.equal(currentStreak(first, monday), 1);
+	assert.equal(recordAnswer(first, problem, right, { now: monday }).streak, 2);
 });

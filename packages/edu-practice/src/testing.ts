@@ -1,4 +1,4 @@
-import { check } from './answer.js';
+import { answerText, check } from './answer.js';
 import { createBank } from './bank.js';
 import type { Problem, Template } from './types.js';
 
@@ -93,6 +93,11 @@ function checkProblem(problem: Problem, where: string): void {
 	const input =
 		problem.kind === 'number' || problem.kind === 'roots' ? answers.join('; ') : answers;
 	ensure(check(problem, input).correct, `${where}: its own answer is rejected`);
+	if (problem.kind === 'number' || problem.kind === 'roots')
+		ensure(
+			check(problem, answerText(problem)).correct,
+			`${where}: the shown answer ${answerText(problem)} is rejected`,
+		);
 }
 
 /** Checks the races of every topic: repeatable, the right size, from easy to hard, no early repeats. */

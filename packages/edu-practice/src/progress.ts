@@ -44,10 +44,16 @@ const dayKey = (time: number) => {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
+/** The day before, by the calendar: a day is not always 24 hours long. */
+const dayBefore = (time: number) => {
+	const date = new Date(time);
+	return dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1).getTime());
+};
+
 /** Days in a row with an answer; 0 once a whole day was skipped. */
 export function currentStreak(progress: Progress, now = Date.now()): number {
 	const { streak, lastDay } = progress;
-	return lastDay === dayKey(now) || lastDay === dayKey(now - DAY) ? streak : 0;
+	return lastDay === dayKey(now) || lastDay === dayBefore(now) ? streak : 0;
 }
 
 /** The missed problems to ask again now. */
@@ -77,7 +83,7 @@ export function recordAnswer(
 		streak:
 			progress.lastDay === today
 				? progress.streak
-				: progress.lastDay === dayKey(now - DAY)
+				: progress.lastDay === dayBefore(now)
 					? progress.streak + 1
 					: 1,
 		lastDay: today,
