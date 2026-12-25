@@ -18,20 +18,13 @@
 			@for (link of links; track link.path) {
 				<li>
 					<a
-						class="group flex h-12 items-center justify-center text-mute! no-underline aria-[current=page]:text-brand!"
+						class="flex h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium text-mute! no-underline aria-[current=page]:bg-soft aria-[current=page]:text-brand!"
 						[routerLink]="link.path"
 						[attr.aria-current]="nav.isActive(link) ? 'page' : null"
 					>
-						<span
-							class="flex h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-medium group-aria-[current=page]:bg-soft min-[420px]:gap-2 min-[420px]:px-4"
-						>
-							<app-icon [name]="link.icon" />
-							<!-- below 360px the four labels collide, so only the current tab keeps its label -->
-							<span
-								class="max-[359px]:sr-only group-aria-[current=page]:max-[359px]:not-sr-only"
-								>{{ link.label | t }}</span
-							>
-						</span>
+						<app-icon [name]="link.icon" />
+						<!-- under the icon, so that longer Ukrainian words fit too -->
+						<span>{{ link.label | t }}</span>
 					</a>
 				</li>
 			}

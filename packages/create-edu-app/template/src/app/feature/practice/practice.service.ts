@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { computed, inject, PLATFORM_ID, Service, signal } from '@angular/core';
+import { afterNextRender, computed, inject, PLATFORM_ID, Service, signal } from '@angular/core';
 import { currentStreak, dueMistakes, emptyProgress, Problem, Progress, rankOf, recordAnswer, Verdict } from '@wawjs/edu-practice';
 import { BANK } from './practice.bank';
 import { RANKS } from './practice.const';
@@ -10,7 +10,8 @@ const STORAGE_KEY = '__ID___progress';
 @Service()
 export class PracticeService {
 	private readonly _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-	private readonly _state = signal<Progress>(this._load());
+	/** Empty until the first render, like on the prerendered page: otherwise hydration would not match. */
+	private readonly _state = signal<Progress>(emptyProgress());
 
 	readonly rating = computed(() => this._state().rating);
 	readonly answered = computed(() => this._state().answered);
@@ -22,6 +23,10 @@ export class PracticeService {
 	readonly mistakes = computed(() => this._state().mistakes);
 	/** How many missed problems are due to be asked again now. */
 	readonly dueCount = computed(() => dueMistakes(this._state()).length);
+
+	constructor() {
+		afterNextRender(() => this._state.set(this._load()));
+	}
 
 	/** Rebuilds a problem from its id (`template:seed`); null for an id of a template that no longer exists. */
 	build(id: string): Problem | null {
@@ -47,7 +52,6 @@ export class PracticeService {
 	}
 
 	private _load(): Progress {
-		if (!this._isBrowser) return emptyProgress();
 		try {
 			const raw = localStorage.getItem(STORAGE_KEY);
 			return raw ? { ...emptyProgress(), ...(JSON.parse(raw) as Partial<Progress>) } : emptyProgress();

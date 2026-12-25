@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { inject, PLATFORM_ID, Service, signal } from '@angular/core';
+import { afterNextRender, inject, PLATFORM_ID, Service, signal } from '@angular/core';
 
 const STORAGE_KEY = '__ID___theory';
 
@@ -7,7 +7,12 @@ const STORAGE_KEY = '__ID___theory';
 @Service()
 export class TheoryProgressService {
 	private readonly _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-	readonly studied = signal<Record<string, boolean>>(this._load());
+	/** Empty until the first render, like on the prerendered page: otherwise hydration would not match. */
+	readonly studied = signal<Record<string, boolean>>({});
+
+	constructor() {
+		afterNextRender(() => this.studied.set(this._load()));
+	}
 
 	isStudied(slug: string): boolean {
 		return !!this.studied()[slug];
@@ -27,7 +32,6 @@ export class TheoryProgressService {
 	}
 
 	private _load(): Record<string, boolean> {
-		if (!this._isBrowser) return {};
 		try {
 			const raw = localStorage.getItem(STORAGE_KEY);
 			return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};

@@ -21,7 +21,8 @@ export class PracticeRunComponent {
 	protected readonly scope = inject(ActivatedRoute).snapshot.params['scope'] as string;
 	protected readonly group = THEORY_GROUPS.find((group) => group.id === this.scope);
 	protected readonly lang = computed(() => langOf(this._i18n.language()));
-	protected readonly roundSize = ROUND_SIZE;
+	/** A review is shorter when fewer mistakes are due. */
+	protected readonly roundSize = signal(ROUND_SIZE);
 
 	protected readonly problem = signal<Problem | null>(null);
 	protected readonly answer = linkedSignal<Answer>(() => startAnswer(this.problem()));
@@ -50,7 +51,7 @@ export class PracticeRunComponent {
 
 	constructor() {
 		// problems are random, so they are made in the browser only and the prerendered page stays the same for everyone
-		afterNextRender(() => this._load());
+		afterNextRender(() => this._start());
 	}
 
 	protected submit() {
@@ -67,7 +68,7 @@ export class PracticeRunComponent {
 	}
 
 	protected next() {
-		if (this.index() + 1 >= ROUND_SIZE) {
+		if (this.index() + 1 >= this.roundSize()) {
 			this.finished.set(true);
 			return;
 		}
@@ -80,6 +81,11 @@ export class PracticeRunComponent {
 		this.correctCount.set(0);
 		this.finished.set(false);
 		this._seen.length = 0;
+		this._start();
+	}
+
+	private _start() {
+		if (this.scope === 'review') this.roundSize.set(Math.min(ROUND_SIZE, this._practice.dueCount()));
 		this._load();
 	}
 
@@ -88,6 +94,9 @@ export class PracticeRunComponent {
 		this.verdict.set(null);
 		this.problem.set(problem);
 		if (problem) this._seen.push(problem.id);
-		else this.finished.set(true);
+		else {
+			this.roundSize.set(this.index());
+			this.finished.set(true);
+		}
 	}
 }
