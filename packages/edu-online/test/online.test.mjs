@@ -111,6 +111,9 @@ test('starting in two tabs at once starts one clock', async () => {
 	await Promise.all([ann.rounds.begin(id, round.id), ann.rounds.begin(id, round.id)]);
 	setGate(() => true);
 	assert.deepEqual(writes, ['create']);
+	for (let i = 0; i < 400; i++)
+		store.set(`edu_classes/${id}/rounds/${round.id}/results/u${i}`, { correct: i });
+	assert.equal((await ann.rounds.results(id, round.id)).length, 401);
 });
 
 test('leaving takes the results along', async () => {

@@ -1,7 +1,6 @@
 import { CLASSES, context, sdk, toDate } from './firestore.js';
 import type { OnlineOptions, PlayerResult, RoundItem } from './types.js';
 
-const MAX_RESULTS = 300;
 const MAX_ROUNDS = 30;
 
 export interface Rounds {
@@ -17,6 +16,7 @@ export interface Rounds {
 	start(classId: string, scope: string, count: number): Promise<RoundItem>;
 	/** Owner only: ends the round. The results stay readable. */
 	finish(classId: string, roundId: string): Promise<void>;
+	/** Everybody's: the rules allow at most 200 members and 200 invited people in a class. */
 	results(classId: string, roundId: string): Promise<PlayerResult[]>;
 	/** The results now and whenever one changes. Returns the stop function. */
 	watchResults(
@@ -84,18 +84,18 @@ export function createRounds(options: OnlineOptions): Rounds {
 
 		async results(classId, roundId) {
 			const { db } = await context(options);
-			const { collection, getDocs, limit, query } = await sdk();
+			const { collection, getDocs } = await sdk();
 			const results = collection(db, CLASSES, classId, 'rounds', roundId, 'results');
-			const found = await getDocs(query(results, limit(MAX_RESULTS)));
+			const found = await getDocs(results);
 			return found.docs.map(item => toResult(item.id, item.data()));
 		},
 
 		async watchResults(classId, roundId, next, failed) {
 			const { db } = await context(options);
-			const { collection, limit, onSnapshot, query } = await sdk();
+			const { collection, onSnapshot } = await sdk();
 			const results = collection(db, CLASSES, classId, 'rounds', roundId, 'results');
 			return onSnapshot(
-				query(results, limit(MAX_RESULTS)),
+				results,
 				({ docs }) =>
 					// your own answer shows at once, with the server time it waits for estimated
 					next(
