@@ -18,11 +18,15 @@ export class PracticeService {
 	readonly xp = computed(() => this._state().xp);
 	/** Follows the rating: it goes up with solved problems and down with missed ones. */
 	readonly rank = computed(() => rankOf(RANKS, this._state().rating));
-	readonly streak = computed(() => currentStreak(this._state()));
 	readonly topics = computed(() => this._state().topics);
 	readonly mistakes = computed(() => this._state().mistakes);
 	constructor() {
 		afterNextRender(() => this._state.set(this._load()));
+	}
+
+	// the streak and the due mistakes also change with time, so they are not computed signals
+	streak(): number {
+		return currentStreak(this._state());
 	}
 
 	/** How many missed problems are due to be asked again now. */
@@ -53,7 +57,7 @@ export class PracticeService {
 		this._save(state);
 	}
 
-	/** Not a computed: what is due also changes with time. Leaves out mistakes whose question is gone from the app. */
+	/** Leaves out mistakes whose question is gone from the app. */
 	private _due() {
 		return dueMistakes(this._state()).filter((item) => this.build(item.id));
 	}
