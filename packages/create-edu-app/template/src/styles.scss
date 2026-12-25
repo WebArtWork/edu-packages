@@ -72,6 +72,17 @@ dialog:focus-visible {
 
 /* Printing: the page content only, on white paper, without the topbar, footer and fixed-height shell. */
 @media print {
+	/* the dark theme would print near-white text */
+	html:root {
+		color-scheme: light;
+		--background: #fff;
+		--foreground: #000;
+		--card: #fff;
+		--card-foreground: #000;
+		--muted-foreground: #444;
+		--border: #ccc;
+	}
+
 	html,
 	body {
 		background: #fff;
