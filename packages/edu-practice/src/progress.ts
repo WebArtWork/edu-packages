@@ -94,18 +94,21 @@ export function recordAnswer(
 				correct: stat.correct + (verdict.correct ? 1 : 0),
 			},
 		},
-		mistakes: nextMistakes(progress.mistakes, problem.id, verdict.correct, review, now),
+		mistakes: nextMistakes(progress.mistakes, problem, verdict.correct, review, now),
 	};
 }
 
 function nextMistakes(
 	mistakes: MistakeItem[],
-	id: string,
+	{ id, template, fixed }: Problem,
 	correct: boolean,
 	review: boolean,
 	now: number,
 ): MistakeItem[] {
-	const existing = mistakes.find(item => item.id === id);
+	// a question of a bank is the same one whatever its seed is, so it waits only once
+	const existing = mistakes.find(item =>
+		fixed ? item.id.split(':')[0] === template : item.id === id,
+	);
 	if (!correct) {
 		const again = { id, step: 0, due: now + REVIEW_DAYS[0] * DAY };
 		return existing

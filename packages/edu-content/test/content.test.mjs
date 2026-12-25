@@ -3,7 +3,16 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkContent, importContent, parseTheory, writeSitemap } from '../dist/index.js';
+import {
+	checkContent,
+	importContent,
+	lintFiles,
+	parseQuestions,
+	parseTheory,
+	writeSitemap,
+} from '../dist/index.js';
+// the bank must fit the package that asks the questions
+import { checkQuestions } from '../../edu-practice/dist/testing.js';
 
 const parts = (labels, related) =>
 	labels
@@ -60,7 +69,7 @@ async function app(theories, groups = [{ id: 'all', label: 'All', from: 1, to: t
 test('imports, checks and maps an app', async () => {
 	const it = await app([theory(1, { en: 'What’s a Cell?' }), theory(2)]);
 	try {
-		assert.deepEqual(await importContent(it.root), { theories: 2, topics: 1 });
+		assert.deepEqual(await importContent(it.root), { theories: 2, topics: 1, questions: 0 });
 		assert.deepEqual(await checkContent(it.root), { theories: 2, topics: 1 });
 		const company = JSON.parse(await it.read('src/data/company/company.json'));
 		assert.equal(company.phone, 'kept');
@@ -135,4 +144,132 @@ test('a file cut off after its last heading is an error, not a crash', () => {
 	const parsed = parseTheory(cut, 1);
 	assert.equal(parsed.theory, null);
 	assert.ok(parsed.errors.includes('UA: Детально: empty'), parsed.errors.join('\n'));
+});
+
+const questions = `# 3. Theory 3
+
+## 1 · choice · 1
+EN: Which one is right?
+UA: Що з цього правильне?
+- [ ] First | Перше
+- [x] Second | Друге
+- [ ] Third | Третє
+EN why: The second one is right.
+UA why: Правильне друге.
+
+## 2 · truefalse · 1
+EN: This is false.
+UA: Це неправда.
+= false
+EN why: It is not true at all.
+UA why: Насправді це не так.
+
+## 3 · gap · 2
+EN: The ___ makes ATP.
+UA: АТФ утворює ___.
+= mitochondrion; mitochondria | мітохондрія; мітохондрії
+EN why: It is the power station.
+UA why: Це енергетична станція.
+
+## 4 · match · 2
+EN: Match them.
+UA: Установіть відповідність.
+- a | а => 1 | один
+- b | б => 2 | два
+- c | в => 3 | три
+EN why: They go in order.
+UA why: Вони йдуть за порядком.
+
+## 5 · order · 3
+EN: Put them in order.
+UA: Розташуйте за порядком.
+1. one | один
+2. two | два
+3. three | три
+EN why: Count from one.
+UA why: Порахуйте від одного.
+
+## 6 · number · 3
+EN: How many chromosomes?
+UA: Скільки хромосом?
+= 46
+EN why: There are 23 pairs.
+UA why: Їх рівно 23 пари.
+`;
+
+test('reads every kind of question', () => {
+	const { questions: list, errors } = parseQuestions(questions, 3);
+	assert.deepEqual(errors, []);
+	assert.deepEqual(
+		list.map(({ id, kind, level, answer }) => [id, kind, level, answer]),
+		[
+			['q3-1', 'choice', 1, 1],
+			['q3-2', 'choice', 1, 1],
+			['q3-3', 'gap', 2, []],
+			['q3-4', 'match', 2, [0, 1, 2]],
+			['q3-5', 'order', 3, [0, 1, 2]],
+			['q3-6', 'number', 3, 46],
+		],
+	);
+	assert.deepEqual(list[2].accepted.ua, ['мітохондрія', 'мітохондрії']);
+	assert.deepEqual(list[3].targets[1], { en: '2', ua: 'два' });
+});
+
+test('names every broken question', () => {
+	const broken = questions
+		.replace('# 3.', '# 4.')
+		.replace('- [x] Second', '- [ ] Second')
+		.replace('= false', '= no')
+		.replace('The ___ makes', 'The cell makes')
+		.replace('- b | б => 2 | два', '- b => 2')
+		.replace('2. two', '4. two')
+		.replace('= 46', '= many')
+		.replace('UA why: Їх рівно 23 пари.', '');
+	const { errors } = parseQuestions(broken, 3);
+	for (const text of [
+		'"# 3.',
+		'(choice): needs one [x]',
+		'= true',
+		'___',
+		'(match)',
+		'(order)',
+		'= 46',
+		'UA why',
+	])
+		assert.ok(
+			errors.some(error => error.includes(text)),
+			`${text} in ${errors.join('\n')}`,
+		);
+	assert.match(parseQuestions('# 3. T\n\n## 1 · quiz · 1', 3).errors[0], /with a kind of/);
+});
+
+test('imports questions with their topic, and theories with gaps in their numbers', async () => {
+	const { root, read, write, done } = await app(
+		[theory(1)],
+		[
+			{ id: 'start', label: 'Start', from: 1, to: 2 },
+			{ id: 'later', label: 'Later', from: 3, to: 9 },
+		],
+	);
+	try {
+		await write('content/theories/003.md', theory(3));
+		await mkdir(path.join(root, 'content/questions'));
+		await write('content/questions/003.md', questions);
+		assert.deepEqual(await importContent(root), { theories: 2, topics: 2, questions: 6 });
+		const bank = JSON.parse(await read('src/data/practice/questions.json'));
+		assert.ok(bank.every(question => question.group === 'later'));
+		assert.deepEqual(checkQuestions(bank, { theories: [3], perTheory: 6 }), { questions: 6 });
+		assert.throws(() => checkQuestions(bank, { theories: [1, 3] }), /theory 1: 0 questions/);
+		await checkContent(root);
+
+		assert.equal(
+			await lintFiles(root, ['content/theories/003.md', 'content/questions/003.md']),
+			2,
+		);
+		await write('content/questions/002.md', questions);
+		await assert.rejects(lintFiles(root, ['content/questions/002.md']), /"# 2\./);
+		await assert.rejects(importContent(root), /there is no theory 2/);
+	} finally {
+		await done();
+	}
 });

@@ -10,8 +10,14 @@ export interface Bilingual {
  * - roots: every value that fits, typed in any order, separated by ; or , or "and"
  * - choice: one option out of several
  * - multi: every correct option out of several
+ * - gap: a word or a short phrase, typed; it stands at `___` in the text
+ * - order: all the options, put in the right order
+ * - match: a target for every option
  */
-export type ProblemKind = 'number' | 'roots' | 'choice' | 'multi';
+export type ProblemKind = 'number' | 'roots' | 'choice' | 'multi' | 'gap' | 'order' | 'match';
+
+/** An option: the same in every language, like "(2; +∞)", or written in both. */
+export type Option = string | Bilingual;
 
 /** One generated problem. It can be rebuilt from `id` alone, so a missed one can be asked again. */
 export interface Problem {
@@ -27,9 +33,18 @@ export interface Problem {
 	rating: number;
 	kind: ProblemKind;
 	text: Bilingual;
-	/** Language neutral options for choice and multi problems, e.g. "(2; +∞)". */
-	options?: string[];
-	/** number: the value. roots: every value. choice: the option index. multi: the option indexes. */
+	/** choice, multi, order: what to choose from or to put in order. match: the left side. */
+	options?: Option[];
+	/** match: the right side, in the order it is shown. */
+	targets?: Option[];
+	/** gap: every accepted spelling by language, the one to show first. An answer in either language counts. */
+	accepted?: { en: string[]; ua: string[] };
+	/** Its text is always the same, so it is one problem whatever its seed is. */
+	fixed?: boolean;
+	/**
+	 * number: the value. roots: every value. choice: the option index. multi: the option indexes. order: the
+	 * option indexes in the right order. match: for every option, the index of its target. gap: not used, [].
+	 */
 	answer: number | number[];
 	solution: Bilingual;
 }
@@ -42,7 +57,11 @@ export interface Template {
 	level: number;
 	rating: number;
 	kind: ProblemKind;
-	make(rng: Rng): Pick<Problem, 'text' | 'solution' | 'answer' | 'options'>;
+	/** Always the same text (a question of a bank). */
+	fixed?: boolean;
+	make(
+		rng: Rng,
+	): Pick<Problem, 'text' | 'solution' | 'answer' | 'options' | 'targets' | 'accepted'>;
 }
 
 /** A small seeded random generator, so the same seed gives the same problem. */
