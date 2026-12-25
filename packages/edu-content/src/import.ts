@@ -1,8 +1,10 @@
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
 	type Company,
 	ContentError,
+	numberedFiles,
 	type PageSeo,
 	PATHS,
 	readJson,
@@ -10,39 +12,50 @@ import {
 	type Site,
 	writeJson,
 } from './files.js';
+import { parseQuestions, type Question } from './questions.js';
 import { checkTogether, parseTheory, type Theory, type TheoryGroup } from './theory.js';
 
 /**
  * Turns `content/` into the data of the app: the theories, their lazy loaders and the SEO of every page.
  * Nothing is written when anything is wrong: it throws a ContentError with every problem found.
  */
-export async function importContent(root: string): Promise<{ theories: number; topics: number }> {
+export async function importContent(
+	root: string,
+): Promise<{ theories: number; topics: number; questions: number }> {
 	const site = await readJson<Site>(root, PATHS.site);
 	const groups = await readJson<TheoryGroup[]>(root, PATHS.groups);
-	const files = (await readdir(path.join(root, PATHS.theories)))
-		.filter(file => /^\d{3}\.md$/.test(file))
-		.sort();
+	const files = await numberedFiles(root, PATHS.theories);
 	if (!files.length) throw new ContentError([`no theories in ${PATHS.theories}`]);
 
 	const errors: string[] = [];
 	const theories: Theory[] = [];
-	for (const [index, file] of files.entries()) {
-		const n = index + 1;
-		if (Number(file.slice(0, 3)) !== n) {
-			errors.push(`${file}: expected ${String(n).padStart(3, '0')}.md, numbers have no gaps`);
-			break;
-		}
-		const parsed = parseTheory(await readText(root, `${PATHS.theories}/${file}`), n);
+	for (const { file, n } of files) {
+		const parsed = parseTheory(await readText(root, file), n);
 		errors.push(...parsed.errors.map(error => `${file}: ${error}`));
 		if (parsed.theory) theories.push(parsed.theory);
 	}
 	// a file that could not be read would only add false errors about links to it
 	if (!errors.length) errors.push(...checkTogether(theories, groups));
+
+	const questions: Question[] = [];
+	for (const { file, n } of await numberedFiles(root, PATHS.questions)) {
+		const parsed = parseQuestions(await readText(root, file), n);
+		errors.push(...parsed.errors.map(error => `${file}: ${error}`));
+		if (!files.some(theory => theory.n === n)) errors.push(`${file}: there is no theory ${n}`);
+		const group = groups.find(topic => n >= topic.from && n <= topic.to)?.id ?? '';
+		questions.push(...parsed.questions.map(question => ({ ...question, group })));
+	}
 	if (errors.length) throw new ContentError(errors);
 
 	await writeTheories(root, theories, groups);
+	// with no questions left the old bank is emptied; an app that never had one gets no file
+	const bank = path.join(root, PATHS.bank);
+	if (questions.length || existsSync(bank)) {
+		await mkdir(path.dirname(bank), { recursive: true });
+		await writeJson(root, PATHS.bank, questions);
+	}
 	await writeCompany(root, site, theories, groups);
-	return { theories: theories.length, topics: groups.length };
+	return { theories: theories.length, topics: groups.length, questions: questions.length };
 }
 
 async function writeTheories(root: string, theories: Theory[], groups: TheoryGroup[]) {

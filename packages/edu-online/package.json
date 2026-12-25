@@ -1,0 +1,43 @@
+{
+	"name": "@wawjs/edu-online",
+	"version": "0.1.0",
+	"description": "Classes, tournaments and live races of the EduDB apps, kept in Firestore with one set of rules for all of them.",
+	"license": "MIT",
+	"type": "module",
+	"main": "dist/index.js",
+	"module": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
+	"keywords": [
+		"edu",
+		"firestore",
+		"classes",
+		"races"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/WebArtWork/edu-packages.git",
+		"directory": "packages/edu-online"
+	},
+	"homepage": "https://github.com/WebArtWork/edu-packages/tree/master/packages/edu-online",
+	"author": "IT Kamianets",
+	"bugs": {
+		"url": "https://github.com/WebArtWork/edu-packages/issues"
+	},
+	"peerDependencies": {
+		"firebase": ">=12"
+	}
+}

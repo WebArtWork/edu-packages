@@ -10,14 +10,17 @@ import {
 	currentStreak,
 	dueMistakes,
 	emptyProgress,
+	isTyped,
+	optionText,
 	parseNumber,
 	parseNumbers,
+	questionTemplates,
 	rankOf,
 	ratingChange,
 	recordAnswer,
 	standings,
 } from '../dist/index.js';
-import { checkRounds, checkTemplates } from '../dist/testing.js';
+import { checkQuestions, checkRounds, checkTemplates } from '../dist/testing.js';
 
 const bi = (en, ua) => ({ en, ua });
 const sum = (id, group, theory, rating) => ({
@@ -239,4 +242,110 @@ test('the streak survives the 23 hour day', () => {
 	const first = recordAnswer(emptyProgress(), problem, right, { now: sunday });
 	assert.equal(currentStreak(first, monday), 1);
 	assert.equal(recordAnswer(first, problem, right, { now: monday }).streak, 2);
+});
+
+const question = (id, kind, rest) => ({
+	id,
+	kind,
+	theory: 1,
+	group: 'cell',
+	level: 2,
+	text: bi(`Question ${id} of the cell?`, `Питання ${id} про клітину?`),
+	solution: bi('This is the reason.', 'Причина ось у чому.'),
+	...rest,
+});
+const letters = ['a', 'b', 'c', 'd'].map(letter => bi(letter, `${letter}ї`));
+const bankQuestions = [
+	question('q1-1', 'choice', { options: letters, answer: 2 }),
+	question('q1-2', 'multi', { options: letters, answer: [0, 3] }),
+	question('q1-3', 'order', { options: letters, answer: [0, 1, 2, 3] }),
+	question('q1-4', 'match', {
+		options: letters.slice(0, 3),
+		targets: [bi('1', 'один'), bi('2', 'два'), bi('3', 'три')],
+		answer: [0, 1, 2],
+	}),
+	question('q1-5', 'gap', {
+		text: bi('The ___ makes ATP.', 'АТФ утворює ___.'),
+		accepted: { en: ['mitochondrion', 'mitochondria'], ua: ['мітохондрія'] },
+		answer: [],
+	}),
+	question('q1-6', 'choice', {
+		options: [bi('True', 'Правда'), bi('False', 'Неправда')],
+		answer: 1,
+	}),
+];
+
+test('written questions work like generated problems', () => {
+	assert.deepEqual(checkQuestions(bankQuestions, { theories: [1], perTheory: 6 }), {
+		questions: 6,
+	});
+	const bank = createBank(questionTemplates(bankQuestions));
+	for (let seed = 1; seed < 40; seed++) {
+		// the right option keeps its text wherever it lands
+		assert.equal(answerText(bank.build(`q1-1:${seed}`)), 'c');
+		assert.equal(answerText(bank.build(`q1-3:${seed}`), 'ua'), 'aї → bї → cї → dї');
+		assert.equal(answerText(bank.build(`q1-4:${seed}`)), 'a: 1; b: 2; c: 3');
+		assert.equal(answerText(bank.build(`q1-6:${seed}`)), 'False');
+		assert.equal(optionText(bank.build(`q1-6:${seed}`).options[0]), 'True');
+		assert.notDeepEqual(bank.build(`q1-3:${seed}`).answer, [0, 1, 2, 3]);
+	}
+	assert.notDeepEqual(bank.build('q1-1:1').options, bank.build('q1-1:2').options);
+	assert.equal(bank.pick('cell', 1500).fixed, true);
+});
+
+test('gap, order and match answers', () => {
+	const bank = createBank(questionTemplates(bankQuestions));
+	const gap = bank.build('q1-5:1');
+	for (const typed of ['Mitochondria', ' mitochondrion. ', 'мітохондрія'])
+		assert.ok(check(gap, typed).correct, typed);
+	assert.equal(check(gap, 'nucleus').correct, false);
+	assert.equal(check(gap, '  ').unreadable, true);
+	assert.equal(isTyped(gap), true);
+
+	const order = { kind: 'order', answer: [2, 0, 3, 1] };
+	assert.deepEqual(check(order, [2, 0, 3, 1]), { correct: true, score: 1 });
+	assert.equal(check(order, [0, 3, 1, 2]).score, 2 / 3);
+	assert.equal(check(order, [2, 0, 3]).unreadable, true);
+	assert.equal(check(order, [2, 0, 3, 1, 2, 0, 3, 1]).unreadable, true);
+	assert.equal(check(order, [2, 0, 3, 7]).unreadable, true);
+
+	const match = { kind: 'match', answer: [1, 2, 0] };
+	assert.deepEqual(check(match, [1, 2, 0]), { correct: true, score: 1 });
+	assert.equal(check(match, [1, 0, 2]).score, 1 / 3);
+	assert.equal(check(match, [1, -1, 2]).unreadable, true);
+	assert.equal(check(match, [1, , 2]).unreadable, true);
+});
+
+test('a written question waits once in the mistakes', () => {
+	const bank = createBank(questionTemplates(bankQuestions));
+	const wrong = { correct: false, score: 0 };
+	let progress = recordAnswer(emptyProgress(), bank.build('q1-1:1'), wrong);
+	progress = recordAnswer(progress, bank.build('q1-1:2'), wrong);
+	assert.equal(progress.mistakes.length, 1);
+	progress = recordAnswer(progress, bank.build('q1-2:2'), wrong);
+	assert.equal(progress.mistakes.length, 2);
+	progress = recordAnswer(
+		progress,
+		bank.build('q1-1:3'),
+		{ correct: true, score: 1 },
+		{ review: true },
+	);
+	assert.equal(progress.mistakes.find(item => item.id.startsWith('q1-1:')).step, 1);
+});
+
+test('finds broken questions', () => {
+	const bad = (change, message) =>
+		assert.throws(() => checkQuestions([{ ...bankQuestions[0], ...change }]), message);
+	bad({ answer: 9 }, /answer index/);
+	bad({ options: [letters[0], letters[0], letters[1]] }, /duplicate options/);
+	bad({ kind: 'multi', answer: [1] }, /several right options/);
+	bad(
+		{ kind: 'gap', options: undefined, accepted: { en: ['a'], ua: ['а'] }, answer: [] },
+		/one ___/,
+	);
+	assert.throws(() => checkQuestions([bankQuestions[0], bankQuestions[0]]), /share an id/);
+	assert.throws(
+		() => checkQuestions([bankQuestions[0], { ...bankQuestions[0], id: 'other' }]),
+		/the same question/,
+	);
 });

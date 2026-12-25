@@ -1,5 +1,6 @@
-import { answerText, check } from './answer.js';
+import { answerText, check, isTyped, optionText } from './answer.js';
 import { createBank } from './bank.js';
+import { type Question, questionTemplates } from './questions.js';
 import type { Problem, Template } from './types.js';
 
 function ensure(ok: unknown, message: string): asserts ok {
@@ -84,20 +85,81 @@ function checkProblem(problem: Problem, where: string): void {
 			`${where}: long decimal ${answers[0]}`,
 		);
 	}
-	if (problem.kind === 'choice' || problem.kind === 'multi') {
+	if (problem.kind === 'gap') {
+		for (const lang of ['en', 'ua'] as const) {
+			ensure(problem.accepted?.[lang][0], `${where}: no accepted answer in ${lang}`);
+			ensure(
+				problem.text[lang].split('___').length === 2,
+				`${where}: ${lang} text needs one ___`,
+			);
+		}
+	} else if (!isTyped(problem)) {
 		const options = problem.options ?? [];
-		ensure(new Set(options).size === options.length, `${where}: duplicate options`);
+		const targets = problem.kind === 'match' ? (problem.targets ?? []) : options;
+		ensure(options.length > 1, `${where}: needs two options or more`);
+		for (const lang of ['en', 'ua'] as const)
+			for (const side of new Set([options, targets])) {
+				const texts = side.map(option => optionText(option, lang));
+				ensure(texts.every(Boolean), `${where}: an empty option in ${lang}`);
+				ensure(new Set(texts).size === texts.length, `${where}: duplicate options`);
+				ensure(!texts.join().includes('\u2014'), `${where}: an option has an em dash`);
+			}
 		for (const index of answers)
-			ensure(index >= 0 && index < options.length, `${where}: answer index ${index}`);
+			ensure(index >= 0 && index < targets.length, `${where}: answer index ${index}`);
+		if (problem.kind === 'order' || problem.kind === 'match')
+			ensure(answers.length === options.length, `${where}: not every option has an answer`);
+		if (problem.kind === 'multi')
+			ensure(
+				answers.length > 1 && answers.length < options.length,
+				`${where}: multi needs several right options and a wrong one`,
+			);
 	}
-	const input =
-		problem.kind === 'number' || problem.kind === 'roots' ? answers.join('; ') : answers;
-	ensure(check(problem, input).correct, `${where}: its own answer is rejected`);
-	if (problem.kind === 'number' || problem.kind === 'roots')
-		ensure(
-			check(problem, answerText(problem)).correct,
-			`${where}: the shown answer ${answerText(problem)} is rejected`,
-		);
+	const input = problem.kind === 'gap' ? answerText(problem) : answers;
+	ensure(
+		check(problem, isTyped(problem) && Array.isArray(input) ? input.join('; ') : input).correct,
+		`${where}: its own answer is rejected`,
+	);
+	if (isTyped(problem))
+		for (const lang of ['en', 'ua'] as const)
+			ensure(
+				check(problem, answerText(problem, lang)).correct,
+				`${where}: the shown answer ${answerText(problem, lang)} is rejected`,
+			);
+}
+
+/**
+ * Checks every question of a bank, with its options in several orders, and throws on the first bad one. Every
+ * theory in `theories` needs at least `perTheory` questions.
+ */
+export function checkQuestions(
+	questions: readonly Question[],
+	{ theories = [], perTheory = 1 }: { theories?: readonly number[]; perTheory?: number } = {},
+): { questions: number } {
+	ensure(questions.length, 'the bank is empty');
+	const templates = questionTemplates(questions);
+	const bank = createBank(templates);
+	ensure(
+		new Set(questions.map(({ id }) => id)).size === questions.length,
+		'two questions share an id',
+	);
+	for (const { id } of templates) {
+		ensure(!id.includes(':'), `${id}: an id has no colon`);
+		for (let seed = 1; seed <= 20; seed++) {
+			const problem = bank.build(`${id}:${seed * 7919}`);
+			ensure(problem, `${id}: not built`);
+			checkProblem(problem, id);
+		}
+	}
+	const texts = new Map<string, string>();
+	for (const { id, text } of questions) {
+		ensure(!texts.has(text.en), `${id}: the same question as ${texts.get(text.en)}`);
+		texts.set(text.en, id);
+	}
+	for (const theory of theories) {
+		const count = questions.filter(question => question.theory === theory).length;
+		ensure(count >= perTheory, `theory ${theory}: ${count} questions, expected ${perTheory}`);
+	}
+	return { questions: questions.length };
 }
 
 /** Checks the races of every topic: repeatable, the right size, from easy to hard, no early repeats. */
