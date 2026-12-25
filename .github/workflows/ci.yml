@@ -79,5 +79,7 @@ jobs:
               run: npm run typecheck
             - name: Build all packages
               run: npm run build
+            - name: Test the built packages
+              run: npm test
             - name: Check what the release would publish
               run: node scripts/release.mjs --dry-run --skip-build
