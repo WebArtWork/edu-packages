@@ -2,7 +2,11 @@ import { type Company, ContentError, PATHS, readJson, readText } from './files.j
 import { checkTogether, LANGS, PARTS, type Theory, type TheoryGroup } from './theory.js';
 
 const escape = (value: string) =>
-	value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+	value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('\u00a0', '&nbsp;');
 
 /** The pieces of a text as a page shows it: code stands between backticks, and ⏎ parts the lines of a program. */
 const pieces = (value: string) =>

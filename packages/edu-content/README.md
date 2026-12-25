@@ -15,7 +15,9 @@ npx edu-content sitemap         # sitemap.xml and robots.txt into dist/app/brows
 ## What you write
 
 - `content/site.json`: name, title, description, address, preview image, and the SEO of each page. `{theories}` and
-  `{topics}` in a description become the counts.
+  `{topics}` in a description become the counts. With `"foldAccents": true` accented letters stay in the address of a
+  lesson as plain ones (`Présent` is `present`, not `pr-sent`). Never change it in an app that is already online: the
+  addresses would change.
 - `content/theory-groups.json`: the topics, `{ "id", "label", "labelUa", "from", "to" }`. Every theory is in one.
 - `content/theories/001.md`, `002.md` and so on. The number is part of the address of the lesson, so never change it.
   Numbers may have gaps, to add the lessons between them later:

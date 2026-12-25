@@ -144,6 +144,18 @@ test('explains a wrong title and wrong sections', () => {
 	assert.equal(errors.length, 2);
 });
 
+test('keeps accented letters in the address as plain ones, only when asked', () => {
+	const source = theory(1).replace(
+		/^## 1\. .+? \/ /m,
+		'## 1. Présent, soñar, dopełniacz and œuvre / ',
+	);
+	assert.equal(parseTheory(source, 1).theory.slug, '001-pr-sent-so-ar-dope-niacz-and-uvre');
+	assert.equal(
+		parseTheory(source, 1, true).theory.slug,
+		'001-present-sonar-dopelniacz-and-oeuvre',
+	);
+});
+
 test('a file cut off after its last heading is an error, not a crash', () => {
 	const source = theory(1);
 	const cut = source.slice(0, source.indexOf('### UA: Детально') + '### UA: Детально'.length);

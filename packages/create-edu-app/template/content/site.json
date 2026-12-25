@@ -5,6 +5,7 @@
 	"siteUrl": "https://__HOST__",
 	"image": "/seo/cover.jpg",
 	"logo": "/logo.svg",
+	"foldAccents": true,
 	"pages": {
 		"/theory": {
 			"title": "__NAME__ theories",
