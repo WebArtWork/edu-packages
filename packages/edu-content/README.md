@@ -81,7 +81,7 @@ Any question may have a text to read first: one `TEXT:` line for each paragraph,
 needs one. Its questions are numbered, each with options of its own. For a text with gaps, write the gaps in the text
 as `(1) ___` and use their numbers as the questions:
 
-```md
+```text
 ## 9 · quiz · 2
 
 EN: Read the text and choose the right word for each gap.
@@ -107,10 +107,10 @@ UA why: ...
 - `content/words/001.md` (optional, for language apps): the words of theory 1, for `wordTemplates` of
   `@wawjs/edu-practice`. Add new words at the end:
 
-```md
+```text
 # 1. English title
 
-- borrow | брати в позику | Can I _borrow_ your pen?
+- borrow | брати в позику | Can I *borrow* your pen?
 ```
 
 ## What it makes
