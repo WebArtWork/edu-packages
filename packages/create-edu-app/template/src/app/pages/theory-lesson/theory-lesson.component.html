@@ -2,6 +2,18 @@
 	<header class="flex flex-col gap-2">
 		<h1 class="text-2xl font-semibold tracking-tight">{{ theory.title[lang()] }}</h1>
 		<p class="text-sm text-mute">{{ groupTitle() }} · #{{ theory.n }}</p>
+		@if (review; as checked) {
+			<p class="text-sm text-mute">
+				{{ 'Checked by {by}, {date}' | t: { by: checked.by, date: checked.date } }}
+			</p>
+		} @else {
+			<p class="ds-alert m-0">
+				{{
+					'Draft: a teacher has not checked this lesson yet. If you see a mistake, tell us.'
+						| t
+				}}
+			</p>
+		}
 	</header>
 
 	<section class="flex flex-col gap-3" aria-labelledby="short-title">

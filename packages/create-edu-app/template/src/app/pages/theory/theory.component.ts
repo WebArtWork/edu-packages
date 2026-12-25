@@ -9,6 +9,7 @@ import {
 	groupLabel,
 	groupOf,
 } from '../../feature/theory/theory.catalog';
+import { HAS_DRAFTS } from '../../feature/theory/theory.reviews';
 import { TheoryProgressService } from '../../feature/theory/theory-progress.service';
 import { langOf } from '../../feature/theory/theory.util';
 
@@ -21,6 +22,7 @@ export class TheoryComponent {
 	private readonly _progress = inject(TheoryProgressService);
 	private readonly _i18n = inject(I18nService);
 
+	protected readonly hasDrafts = HAS_DRAFTS;
 	protected readonly intro = THEORY_INTRO;
 	protected readonly total = THEORIES.length;
 	protected readonly search = signal('');
