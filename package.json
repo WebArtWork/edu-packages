@@ -8,6 +8,7 @@
 	"scripts": {
 		"build": "node scripts/build.mjs",
 		"typecheck": "tsc -p tsconfig.json",
+		"test": "node --test \"packages/*/test/*.test.mjs\"",
 		"format": "prettier --write \"**/*.{ts,mjs,json,md,css,yml}\"",
 		"format:check": "prettier --check \"**/*.{ts,mjs,json,css,yml}\"",
 		"changeset": "changeset",

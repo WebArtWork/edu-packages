@@ -9,13 +9,14 @@
 
 - `npm run build`: every package into `packages/<name>/dist`, in dependency order.
 - `npm run typecheck`, `npm run format`, `npm run format:check`.
+- `npm test`: the tests of every package, against its `dist` (build first).
 - `npm run changeset`: add a changeset interactively.
 - `npm run release:dry-run`: check what a release would publish.
 
 ## From pull request to release
 
 1. **Branch** from `master` (`fix/<package>-<topic>`, `feat/<package>-<topic>`).
-2. **Change and check.** Run `npm run build` and `npm run typecheck`.
+2. **Change and check.** Run `npm run build`, `npm run typecheck` and `npm test`.
 3. **Add a changeset** (`.changeset/<package>-<topic>.md`): the packages, the bump and a summary for app
    developers. A pull request that releases nothing but touches package files gets `npx changeset --empty`. A
    pull request that only adds a new package needs none: its first version is set by hand.

@@ -1,0 +1,44 @@
+{
+	"name": "@wawjs/edu-practice",
+	"version": "0.1.0",
+	"description": "Practice engine for the EduDB apps: problems, answer checking, rating, ranks, review of mistakes and races. No framework, no storage.",
+	"license": "MIT",
+	"type": "module",
+	"main": "dist/index.js",
+	"module": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./testing": {
+			"types": "./dist/testing.d.ts",
+			"default": "./dist/testing.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
+	},
+	"keywords": [
+		"edu",
+		"practice",
+		"quiz",
+		"rating"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/WebArtWork/edu-packages.git",
+		"directory": "packages/edu-practice"
+	},
+	"homepage": "https://github.com/WebArtWork/edu-packages/tree/master/packages/edu-practice",
+	"author": "IT Kamianets",
+	"bugs": {
+		"url": "https://github.com/WebArtWork/edu-packages/issues"
+	}
+}
