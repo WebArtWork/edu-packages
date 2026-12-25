@@ -20,6 +20,8 @@ The folder is the address of the app. It may already hold `.git` and `content` w
 | `--color`   | The color of the logo, `#rrggbb`                          |
 | `--repo`    | The GitHub repository; by default `WebArtWork/<address>`  |
 
+The preview image that social networks show is a plain one, `src/assets/seo/cover.jpg` (1200 by 630): replace it with your own.
+
 The result is a normal Angular app that you own: later versions of the starter do not change it. Shared logic comes from `@wawjs/edu-practice`, `@wawjs/edu-content` and `@wawjs/edu-world`, which you update with npm.
 
 ## Work on the template

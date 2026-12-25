@@ -37,6 +37,9 @@ test('makes an app with its names filled in', () =>
 		assert.match(await read('.gitignore'), /node_modules/);
 		assert.match(await read('src/app/feature/legal/legal.const.ts'), /app: 'biology'/);
 		assert.equal(JSON.parse(await read('src/i18n/ua.json')).Biology, 'Біологія');
+		for (const file of ['content/site.json', 'src/index.html'])
+			for (const [, image] of (await read(file)).matchAll(/(\/seo\/[\w-]+\.jpg)/g))
+				await readFile(path.join(dir, 'src/assets', image));
 	}));
 
 test('keeps lessons that are there already, and refuses a folder with other files', () =>
