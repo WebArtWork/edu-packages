@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { beforeEach, test } from 'node:test';
-import { store } from './fake-firestore.mjs';
+import { setGate, store } from './fake-firestore.mjs';
 
 registerHooks({
 	resolve: (name, context, next) =>
@@ -98,6 +98,19 @@ test('forgets a person in the classes of every app', async () => {
 	assert.ok(![...store.keys()].some(path => path.includes(own) || path.endsWith('/bo')));
 	assert.deepEqual(store.get(`edu_classes/${other}`).memberUids, []);
 	assert.ok(store.has(`edu_classes/${invited}`), 'the class of another person stays');
+});
+
+test('starting in two tabs at once starts one clock', async () => {
+	const id = await ann.classes.createTournament({ title: 'One', topic: 'mixed' });
+	const round = await ann.rounds.start(id, 'mixed', 3);
+	const writes = [];
+	setGate(({ operation, path }) => {
+		if (path.endsWith('/results/ann') && operation !== 'get') writes.push(operation);
+		return true;
+	});
+	await Promise.all([ann.rounds.begin(id, round.id), ann.rounds.begin(id, round.id)]);
+	setGate(() => true);
+	assert.deepEqual(writes, ['create']);
 });
 
 test('leaving takes the results along', async () => {

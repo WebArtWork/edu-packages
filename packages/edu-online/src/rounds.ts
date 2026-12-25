@@ -109,23 +109,26 @@ export function createRounds(options: OnlineOptions): Rounds {
 
 		async begin(classId, roundId) {
 			const { db, uid, name } = await context(options);
-			const { doc, getDoc, serverTimestamp, setDoc } = await sdk();
+			const { doc, runTransaction, serverTimestamp } = await sdk();
 			const ref = doc(db, CLASSES, classId, 'rounds', roundId, 'results', uid);
-			const existing = await getDoc(ref);
-			if (existing.exists()) return toResult(uid, existing.data());
-			const result = {
-				uid,
-				name: name || 'Player',
-				answered: 0,
-				correct: 0,
-				finishedAt: null,
-			};
-			await setDoc(ref, {
-				...result,
-				startedAt: serverTimestamp(),
-				updatedAt: serverTimestamp(),
+			// a transaction, because a second tab may start at the same moment
+			return runTransaction(db, async transaction => {
+				const existing = await transaction.get(ref);
+				if (existing.exists()) return toResult(uid, existing.data());
+				const result = {
+					uid,
+					name: name || 'Player',
+					answered: 0,
+					correct: 0,
+					finishedAt: null,
+				};
+				transaction.set(ref, {
+					...result,
+					startedAt: serverTimestamp(),
+					updatedAt: serverTimestamp(),
+				});
+				return { ...result, startedAt: new Date() };
 			});
-			return { ...result, startedAt: new Date() };
 		},
 
 		async answer(classId, roundId, previous, correct, last) {

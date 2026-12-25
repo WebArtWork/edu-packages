@@ -88,8 +88,24 @@ export async function addDoc({ path }, data) {
 	write('create', ref, data);
 	return { ...ref, id: ref.path.split('/').at(-1) };
 }
-export const setDoc = async (ref, data) =>
-	write(store.has(ref.path) ? 'update' : 'create', ref, data);
+/** Runs again when a document it read was written meanwhile, like the real one. */
+export async function runTransaction(_db, run) {
+	for (;;) {
+		const read = new Map();
+		const writes = [];
+		const result = await run({
+			async get(ref) {
+				read.set(ref.path, store.get(ref.path));
+				return getDoc(ref);
+			},
+			set: (ref, data) => writes.push([ref, data]),
+		});
+		if ([...read].some(([path, data]) => store.get(path) !== data)) continue;
+		for (const [ref, data] of writes)
+			write(store.has(ref.path) ? 'update' : 'create', ref, data);
+		return result;
+	}
+}
 export const updateDoc = async (ref, data) => write('update', ref, data, store.get(ref.path));
 export function writeBatch() {
 	const paths = [];
