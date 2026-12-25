@@ -1,5 +1,11 @@
 # @wawjs/edu-practice
 
+## 0.2.1
+
+### Patch Changes
+
+- [#14](https://github.com/WebArtWork/edu-packages/pull/14) [`9a88a94`](https://github.com/WebArtWork/edu-packages/commit/9a88a94a02d8eda2eadeeda65182616f56f5603a) Thanks [@CrackerakiUA](https://github.com/CrackerakiUA)! - The content checks accept lessons with code between backticks and formulas such as NaNO₃.
+
 ## 0.2.0
 
 ### Minor Changes
