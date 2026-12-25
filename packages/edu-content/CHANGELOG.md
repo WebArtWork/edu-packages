@@ -1,5 +1,13 @@
 # @wawjs/edu-content
 
+## 0.4.0
+
+### Minor Changes
+
+- [#18](https://github.com/WebArtWork/edu-packages/pull/18) [`577b6c5`](https://github.com/WebArtWork/edu-packages/commit/577b6c5b92d13d5141f799ebc310d805d399c29e) Thanks [@CrackerakiUA](https://github.com/CrackerakiUA)! - `"foldAccents": true` in `content/site.json` keeps accented letters in the address of a lesson as plain ones: `Présent` is
+  `present`, not `pr-sent`. It is off by default, because it changes the addresses of an app that is already online. New
+  apps have it on. The check of the built pages also accepts a non-breaking space.
+
 ## 0.3.0
 
 ### Minor Changes
