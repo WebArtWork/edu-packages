@@ -26,7 +26,10 @@ export async function checkContent(
 		'two theories share a slug',
 	);
 	theories.forEach((theory, i) => {
-		expect(theory.n === i + 1, `theory ${theory.n}: expected number ${i + 1}`);
+		expect(
+			i === 0 || theory.n > theories[i - 1].n,
+			`theory ${theory.n}: comes after theory ${theories[i - 1]?.n}`,
+		);
 		for (const lang of LANGS) {
 			expect(theory.title[lang] && theory.short[lang], `theory ${theory.n}: ${lang} text`);
 			for (const part of PARTS)

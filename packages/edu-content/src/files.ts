@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Where an app keeps its content and the data made from it, from the root of the app. */
@@ -6,7 +6,10 @@ export const PATHS = {
 	site: 'content/site.json',
 	groups: 'content/theory-groups.json',
 	theories: 'content/theories',
+	/** Optional: an app may make its problems with code. */
+	questions: 'content/questions',
 	data: 'src/data/theory',
+	bank: 'src/data/practice/questions.json',
 	loaders: 'src/app/feature/theory/theory.loaders.ts',
 	company: 'src/data/company/company.json',
 	built: 'dist/app/browser',
@@ -37,6 +40,18 @@ export interface Company {
 	pageSeo: Record<string, PageSeo>;
 	defaultSeo?: Record<string, unknown>;
 	[key: string]: unknown;
+}
+
+/** The numbered files of a folder, `001.md` and so on, in order. None when the folder does not exist. */
+export async function numberedFiles(root: string, folder: string) {
+	const files = await readdir(path.join(root, folder)).catch((error: NodeJS.ErrnoException) => {
+		if (error.code === 'ENOENT') return [];
+		throw error;
+	});
+	return files
+		.filter(file => /^\d{3}\.md$/.test(file))
+		.sort()
+		.map(file => ({ file: `${folder}/${file}`, n: Number(file.slice(0, 3)) }));
 }
 
 export const readText = (root: string, file: string) => readFile(path.join(root, file), 'utf8');

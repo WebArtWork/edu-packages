@@ -1,8 +1,10 @@
-export { answerText, check, parseNumber, parseNumbers } from './answer.js';
+export { answerText, check, isTyped, optionText, parseNumber, parseNumbers } from './answer.js';
 export { createBank } from './bank.js';
 export type { PracticeBank } from './bank.js';
 export { currentStreak, dueMistakes, emptyProgress, recordAnswer } from './progress.js';
 export type { MistakeItem, Progress, TopicStat } from './progress.js';
+export { questionTemplates } from './questions.js';
+export type { Question } from './questions.js';
 export { createRng } from './random.js';
 export {
 	MIN_RATING,
@@ -16,4 +18,4 @@ export {
 export type { Rank, RankProgress } from './rating.js';
 export { standings } from './standings.js';
 export type { RoundResult, StandingRow } from './standings.js';
-export type { Bilingual, Problem, ProblemKind, Rng, Template, Verdict } from './types.js';
+export type { Bilingual, Option, Problem, ProblemKind, Rng, Template, Verdict } from './types.js';

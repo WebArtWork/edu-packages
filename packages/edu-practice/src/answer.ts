@@ -1,4 +1,4 @@
-import type { Problem, Verdict } from './types.js';
+import type { Bilingual, Option, Problem, Verdict } from './types.js';
 
 /** "3/8", "-2,5", "1.25", "−4" (with a minus sign) to a number; NaN when it is not one. */
 export function parseNumber(input: string): number {
@@ -26,7 +26,25 @@ export function parseNumbers(input: string): number[] {
 
 const close = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 
-/** `input` is the typed text for number and roots; the chosen option indexes for choice and multi. */
+/** Typed words as they are compared: no case, no extra spaces, one apostrophe, no full stop at the end. */
+const plain = (input: string) =>
+	input
+		.trim()
+		.toLowerCase()
+		.replace(/[’ʼ`´‘]/g, "'")
+		.replace(/[‐‑–−]/g, '-')
+		.replace(/\s+/g, ' ')
+		.replace(/[.!]$/, '')
+		.trim();
+
+/** Whether the answer is typed as text; every other kind takes option indexes. */
+export const isTyped = (problem: Pick<Problem, 'kind'>): boolean =>
+	problem.kind === 'number' || problem.kind === 'roots' || problem.kind === 'gap';
+
+/**
+ * `input` is the typed text for number, roots and gap. For choice and multi it is the chosen option indexes, for
+ * order all the option indexes in the learner's order, and for match the target index of every option (-1 for none).
+ */
 export function check(problem: Problem, input: string | number[]): Verdict {
 	switch (problem.kind) {
 		case 'number': {
@@ -59,8 +77,40 @@ export function check(problem: Problem, input: string | number[]): Verdict {
 			const ok = hits === answer.length && wrong === 0;
 			return { correct: ok, score: ok ? 1 : Math.max(0, (hits - wrong) / answer.length) };
 		}
+		case 'gap': {
+			const typed = plain(String(input));
+			if (!typed) return { correct: false, score: 0, unreadable: true };
+			const { en, ua } = problem.accepted!;
+			const ok = [...en, ...ua].some(text => plain(text) === typed);
+			return { correct: ok, score: ok ? 1 : 0 };
+		}
+		case 'order': {
+			const placed = input as number[];
+			const answer = problem.answer as number[];
+			if (placed.length !== answer.length || !answer.every(option => placed.includes(option)))
+				return { correct: false, score: 0, unreadable: true };
+			// the share of steps that come right after the one they should: one step out of place costs little
+			const next = new Map(answer.map((option, i) => [option, answer[i + 1]]));
+			const kept = placed
+				.slice(0, -1)
+				.filter((option, i) => next.get(option) === placed[i + 1]);
+			const score = kept.length / (answer.length - 1);
+			return { correct: score === 1, score };
+		}
+		case 'match': {
+			const chosen = input as number[];
+			const answer = problem.answer as number[];
+			if (answer.some((_, i) => !(chosen[i] >= 0)))
+				return { correct: false, score: 0, unreadable: true };
+			const score = answer.filter((target, i) => chosen[i] === target).length / answer.length;
+			return { correct: score === 1, score };
+		}
 	}
 }
+
+/** The text of an option in one language. */
+export const optionText = (option: Option, lang: keyof Bilingual = 'en'): string =>
+	typeof option === 'string' ? option : option[lang];
 
 /** A number as it can be typed back: "0.75", "1/3" when the decimal never ends, else 12 decimals. */
 function numberText(value: number): string {
@@ -73,16 +123,25 @@ function numberText(value: number): string {
 	return value.toFixed(12).replace(/0+$/, '');
 }
 
-/** The correct answer as text, for showing after a miss. `check` accepts it when it is typed back. */
-export function answerText(problem: Problem): string {
+/** The correct answer as text, for showing after a miss. `check` accepts a typed kind when it is typed back. */
+export function answerText(problem: Problem, lang: keyof Bilingual = 'en'): string {
+	const option = (index: number) => optionText(problem.options![index], lang);
 	switch (problem.kind) {
 		case 'number':
 			return numberText(problem.answer as number);
 		case 'roots':
 			return (problem.answer as number[]).map(numberText).join('; ');
 		case 'choice':
-			return problem.options![problem.answer as number];
+			return option(problem.answer as number);
 		case 'multi':
-			return (problem.answer as number[]).map(index => problem.options![index]).join('; ');
+			return (problem.answer as number[]).map(option).join('; ');
+		case 'gap':
+			return problem.accepted![lang][0];
+		case 'order':
+			return (problem.answer as number[]).map(option).join(' → ');
+		case 'match':
+			return (problem.answer as number[])
+				.map((target, i) => `${option(i)}: ${optionText(problem.targets![target], lang)}`)
+				.join('; ');
 	}
 }
