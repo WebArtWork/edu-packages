@@ -10,4 +10,4 @@ Reading and words, first of all for the language apps:
 - `match` may have extra targets that are left over.
 - `content/words` holds word lists, and `wordTemplates` asks every word by its meaning, by its translation and in its example.
 - `| =` marks a text that is the same in both languages.
-- Starter: the pages show texts and quizzes, and "Correct", "Partly correct" and "Finish" are translated.
+- Starter: the pages show texts and quizzes, long `match` options are listed by letter, and "Correct", "Partly correct" and "Finish" are translated.

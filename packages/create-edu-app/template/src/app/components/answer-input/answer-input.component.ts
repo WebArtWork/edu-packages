@@ -50,6 +50,9 @@ export class AnswerInputComponent {
 		(this.problem().targets ?? []).map((target) => optionText(target, this._lang())),
 	);
 
+	/** Long targets, like whole notices, do not fit into a select: they stand above it, and it offers their letters. */
+	protected readonly lettered = computed(() => this.targets().some((target) => target.length > 45));
+	protected readonly letter = (index: number) => String.fromCharCode(65 + index);
 	protected readonly items = computed(() =>
 		(this.problem().items ?? []).map(({ text, options }) => ({
 			text: optionText(text, this._lang()),

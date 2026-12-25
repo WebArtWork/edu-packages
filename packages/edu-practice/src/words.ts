@@ -54,8 +54,8 @@ export function wordTemplates(words: readonly Word[]): Template[] {
 					return {
 						kind: 'gap',
 						text: {
-							en: `${sentence} Type the missing word (${translation}).`,
-							ua: `${sentence} Впишіть пропущене слово (${translation}).`,
+							en: `${sentence} Type the missing word or phrase (${translation}).`,
+							ua: `${sentence} Впишіть пропущене слово або вислів (${translation}).`,
 						},
 						accepted: { en: [form], ua: [form] },
 						answer: [],
