@@ -1,11 +1,14 @@
 import { NgOptimizedImage } from '@angular/common';
-import { afterNextRender, Component, inject } from '@angular/core';
+import { afterNextRender, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { IconComponent } from '../../components/icon/icon.component';
 import { AuthService } from '../../feature/auth/auth.service';
+import { I18nService } from '../../feature/i18n/i18n.service';
 import { TPipe } from '../../feature/i18n/t.pipe';
+import { Theory } from '../../feature/theory/theory.interface';
+import { langOf } from '../../feature/theory/theory.util';
 import { ShareService } from '../../feature/share/share.service';
 import { NavStateService } from '../nav-state.service';
 import { NAV_LINKS } from '../nav.const';
@@ -19,6 +22,7 @@ import { NAV_LINKS } from '../nav.const';
 })
 export class TopbarComponent {
 	private readonly _auth = inject(AuthService);
+	private readonly _i18n = inject(I18nService);
 	private readonly _router = inject(Router);
 	protected readonly nav = inject(NavStateService);
 	protected readonly links = NAV_LINKS;
@@ -35,6 +39,12 @@ export class TopbarComponent {
 		{ initialValue: {} as TopbarData },
 	);
 
+	/** The name of the page. A lesson carries its title in both languages. */
+	protected readonly title = computed(() => {
+		const { content, pageName } = this.route();
+		return content?.title[langOf(this._i18n.language())] ?? this._i18n.t(pageName ?? '');
+	});
+
 	constructor() {
 		// restores the Firebase session after first paint, so the profile button can show the photo
 		afterNextRender(() => void this._auth.whenReady());
@@ -43,6 +53,7 @@ export class TopbarComponent {
 
 interface TopbarData {
 	pageName?: string;
+	content?: Theory;
 }
 
 function _routeData(route: ActivatedRouteSnapshot): TopbarData {
