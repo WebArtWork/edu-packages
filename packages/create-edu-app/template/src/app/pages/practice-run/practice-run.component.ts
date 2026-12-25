@@ -90,7 +90,9 @@ export class PracticeRunComponent {
 	}
 
 	private _load() {
-		const problem = this._practice.next(this.scope, this._seen.slice(-4));
+		// a skipped mistake stays due, so a review leaves out everything already shown
+		const avoid = this.scope === 'review' ? this._seen : this._seen.slice(-4);
+		const problem = this._practice.next(this.scope, avoid);
 		this.verdict.set(null);
 		this.problem.set(problem);
 		if (problem) this._seen.push(problem.id);
