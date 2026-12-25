@@ -8,6 +8,7 @@ export function startAnswer(problem: Problem | null): Answer {
 	if (!problem || isTyped(problem)) return '';
 	if (problem.kind === 'order') return problem.options!.map((_, index) => index);
 	if (problem.kind === 'match') return problem.options!.map(() => -1);
+	if (problem.kind === 'quiz') return problem.items!.map(() => -1);
 	return [];
 }
 
@@ -21,6 +22,8 @@ export function unreadableHint(problem: Problem): string {
 			return 'Type a word or a short phrase.';
 		case 'match':
 			return 'Choose a pair for every item.';
+		case 'quiz':
+			return 'Answer every question.';
 		default:
 			return 'Choose an answer first.';
 	}

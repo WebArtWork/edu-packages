@@ -43,7 +43,8 @@ export const isTyped = (problem: Pick<Problem, 'kind'>): boolean =>
 
 /**
  * `input` is the typed text for number, roots and gap. For choice and multi it is the chosen option indexes, for
- * order all the option indexes in the learner's order, and for match the target index of every option (-1 for none).
+ * order all the option indexes in the learner's order, for match the target index of every option (-1 for none), and for quiz the option index of every item (-1 for
+ * none).
  */
 export function check(problem: Problem, input: string | number[]): Verdict {
 	switch (problem.kind) {
@@ -97,7 +98,8 @@ export function check(problem: Problem, input: string | number[]): Verdict {
 			const score = kept.length / (answer.length - 1);
 			return { correct: score === 1, score };
 		}
-		case 'match': {
+		case 'match':
+		case 'quiz': {
 			const chosen = input as number[];
 			const answer = problem.answer as number[];
 			if (answer.some((_, i) => !(chosen[i] >= 0)))
@@ -142,6 +144,13 @@ export function answerText(problem: Problem, lang: keyof Bilingual = 'en'): stri
 		case 'match':
 			return (problem.answer as number[])
 				.map((target, i) => `${option(i)}: ${optionText(problem.targets![target], lang)}`)
+				.join('; ');
+		case 'quiz':
+			return (problem.answer as number[])
+				.map((chosen, i) => {
+					const { text, options } = problem.items![i];
+					return `${optionText(text, lang)} ${optionText(options[chosen], lang)}`;
+				})
 				.join('; ');
 	}
 }

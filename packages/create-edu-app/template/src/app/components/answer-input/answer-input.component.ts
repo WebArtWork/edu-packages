@@ -17,7 +17,7 @@ import { TPipe } from '../../feature/i18n/t.pipe';
 import { Answer, unreadableHint } from '../../feature/practice/practice.util';
 import { langOf } from '../../feature/theory/theory.util';
 
-/** The field, the options, the steps or the pairs of any kind of problem. The page keeps the answer and checks it. */
+/** The field, the options, the steps, the pairs or the questions about a text of any kind of problem. The page keeps the answer and checks it. */
 @Component({
 	selector: 'app-answer-input',
 	imports: [TPipe],
@@ -48,6 +48,13 @@ export class AnswerInputComponent {
 	);
 	protected readonly targets = computed(() =>
 		(this.problem().targets ?? []).map((target) => optionText(target, this._lang())),
+	);
+
+	protected readonly items = computed(() =>
+		(this.problem().items ?? []).map(({ text, options }) => ({
+			text: optionText(text, this._lang()),
+			options: options.map((option) => optionText(option, this._lang())),
+		})),
 	);
 
 	constructor() {
@@ -84,7 +91,11 @@ export class AnswerInputComponent {
 	}
 
 	protected pair(option: number, event: Event) {
-		const target = Number((event.target as HTMLSelectElement).value);
-		this.answer.set(this.chosen().map((item, index) => (index === option ? target : item)));
+		this.set(option, Number((event.target as HTMLSelectElement).value));
+	}
+
+	/** Sets the answer at one place: the target of an option, or the option of a question about a text. */
+	protected set(place: number, value: number) {
+		this.answer.set(this.chosen().map((item, index) => (index === place ? value : item)));
 	}
 }

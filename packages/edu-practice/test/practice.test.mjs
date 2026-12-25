@@ -19,8 +19,9 @@ import {
 	ratingChange,
 	recordAnswer,
 	standings,
+	wordTemplates,
 } from '../dist/index.js';
-import { checkQuestions, checkRounds, checkTemplates } from '../dist/testing.js';
+import { checkQuestions, checkRounds, checkTemplates, checkWords } from '../dist/testing.js';
 
 const bi = (en, ua) => ({ en, ua });
 const sum = (id, group, theory, rating) => ({
@@ -357,4 +358,97 @@ test('finds broken questions', () => {
 		() => checkQuestions([bankQuestions[0], { ...bankQuestions[0], id: 'other' }]),
 		/the same question/,
 	);
+});
+
+const quiz = {
+	id: 'q1-1',
+	theory: 1,
+	group: 'one',
+	level: 2,
+	kind: 'quiz',
+	text: bi('Choose a word for each gap.', 'Виберіть слово для кожного пропуску.'),
+	solution: bi('But contrasts, and adds.', 'But протиставляє, and додає.'),
+	passage: 'It was late, (1) ___ we stayed.\nWe sat (2) ___ talked.',
+	items: [
+		{ text: '(1)', options: ['but', 'because', 'unless'] },
+		{ text: '(2)', options: ['or', 'and', 'so'] },
+	],
+	answer: [0, 1],
+};
+
+test('a quiz asks several questions about one text', () => {
+	assert.deepEqual(checkQuestions([quiz]), { questions: 1 });
+	const bank = createBank(questionTemplates([quiz]));
+	const orders = new Set();
+	for (let seed = 1; seed <= 20; seed++) {
+		const problem = bank.build(`q1-1:${seed}`);
+		assert.equal(problem.passage, quiz.passage);
+		assert.deepEqual(
+			problem.items.map(({ options }, i) => options[problem.answer[i]]),
+			['but', 'and'],
+		);
+		orders.add(problem.items[0].options.join());
+		assert.deepEqual(check(problem, problem.answer), right);
+		assert.equal(check(problem, [problem.answer[0], -1]).unreadable, true);
+		const half = [problem.answer[0], (problem.answer[1] + 1) % 3];
+		assert.deepEqual(check(problem, half), { correct: false, score: 0.5 });
+		assert.equal(answerText(problem), '(1) but; (2) and');
+	}
+	assert.ok(orders.size > 1);
+	assert.throws(() => checkQuestions([{ ...quiz, answer: [0] }]), /not every question/);
+	assert.throws(() => checkQuestions([quiz, { ...quiz, id: 'q1-2' }]), /the same question/);
+	checkQuestions([quiz, { ...quiz, id: 'q1-2', passage: 'Another text, (1) ___ and (2) ___.' }]);
+});
+
+test('a match may have targets that are left over', () => {
+	const question = {
+		...quiz,
+		kind: 'match',
+		passage: undefined,
+		items: undefined,
+		options: ['a', 'b', 'c'],
+		targets: ['A', 'B', 'C', 'X', 'Y'],
+		answer: [0, 1, 2],
+	};
+	checkQuestions([question]);
+	const problem = createBank(questionTemplates([question])).build('q1-1:7');
+	assert.equal(problem.targets.length, 5);
+	assert.equal(answerText(problem), 'a: A; b: B; c: C');
+});
+
+test('words are asked by meaning, by translation and in their example', () => {
+	const word = (n, word, translation, example) => ({
+		id: `w1-${n}`,
+		theory: 1,
+		group: 'one',
+		word,
+		translation,
+		example,
+	});
+	const words = [
+		word(1, 'borrow', 'брати в позику', 'She *borrowed* my pen.'),
+		word(2, 'lend', 'давати в позику', 'Can you *lend* me a pen?'),
+		word(3, 'own', 'володіти', 'They *own* a shop.'),
+		word(4, 'possess', 'володіти', 'They *possess* a farm.'),
+	];
+	assert.deepEqual(checkWords(words), { words: 4 });
+	const bank = createBank(wordTemplates(words));
+	const kinds = new Set();
+	for (let seed = 1; seed <= 60; seed++) {
+		const problem = bank.build(`w1-1:${seed}`);
+		kinds.add(problem.kind + problem.text.en.slice(0, 5));
+		if (problem.kind === 'gap') {
+			assert.equal(problem.text.en.split('___').length, 2);
+			assert.deepEqual(check(problem, 'Borrowed'), right);
+		}
+		// words with one translation are never options against each other
+		const own = bank.build(`w1-3:${seed}`);
+		assert.ok(!own.options?.includes('possess'));
+	}
+	assert.equal(kinds.size, 3);
+	// a missed word waits as one mistake, whatever way it was asked
+	let progress = recordAnswer(emptyProgress(), bank.build('w1-1:1'), wrong, { now: noon });
+	progress = recordAnswer(progress, bank.build('w1-1:2'), wrong, { now: noon });
+	assert.equal(progress.mistakes.length, 1);
+	assert.throws(() => checkWords([words[0], words[0]]), /share an id/);
 });

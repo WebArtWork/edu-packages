@@ -3,6 +3,7 @@ import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, i
 import { RouterLink } from '@angular/router';
 import { answerText, check, Problem, Verdict } from '@wawjs/edu-practice';
 import { AnswerInputComponent } from '../../components/answer-input/answer-input.component';
+import { PassageComponent } from '../../components/passage/passage.component';
 import { I18nService } from '../../feature/i18n/i18n.service';
 import { TPipe } from '../../feature/i18n/t.pipe';
 import { BANK } from '../../feature/practice/practice.bank';
@@ -24,7 +25,7 @@ const worldState = (studied: Record<string, boolean>, progress: WorldProgress) =
 
 /** The 3D world: a walkable hall with a room for each topic, a lectern and a practice table for each theory. */
 @Component({
-	imports: [AnswerInputComponent, RouterLink, TPipe],
+	imports: [AnswerInputComponent, PassageComponent, RouterLink, TPipe],
 	templateUrl: './world.component.html',
 })
 export class WorldComponent {

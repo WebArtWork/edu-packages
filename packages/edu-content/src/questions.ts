@@ -3,7 +3,7 @@ import type { Lang } from './theory.js';
 type Bilingual = Record<Lang, string>;
 
 /** How a question is answered. The same kinds as in `@wawjs/edu-practice`, which reads these questions. */
-const KINDS = ['choice', 'multi', 'truefalse', 'number', 'gap', 'order', 'match'] as const;
+const KINDS = ['choice', 'multi', 'truefalse', 'number', 'gap', 'order', 'match', 'quiz'] as const;
 type Kind = (typeof KINDS)[number];
 
 /** One question of the bank: the `Question` of `@wawjs/edu-practice`. */
@@ -15,6 +15,10 @@ export interface Question {
 	kind: Exclude<Kind, 'truefalse'>;
 	text: Bilingual;
 	solution: Bilingual;
+	/** A text to read first, the same in both languages. */
+	passage?: string;
+	/** quiz: the questions about the text, or its numbered gaps. */
+	items?: { text: Bilingual; options: Bilingual[] }[];
 	options?: Bilingual[];
 	targets?: Bilingual[];
 	accepted?: Record<Lang, string[]>;
@@ -26,10 +30,11 @@ const TRUE_FALSE: Bilingual[] = [
 	{ en: 'False', ua: 'Неправда' },
 ];
 
-/** "English | Українська", or null when a side is missing. */
-function bilingual(text: string): Bilingual | null {
+/** "English | Українська", or null when a side is missing. "word | =" is the same in both languages. */
+export function bilingual(text: string): Bilingual | null {
 	const sides = text.split(' | ').map(side => side.trim());
-	return sides.length === 2 && sides.every(Boolean) ? { en: sides[0], ua: sides[1] } : null;
+	if (sides.length !== 2 || !sides.every(Boolean) || sides[0] === '=') return null;
+	return { en: sides[0], ua: sides[1] === '=' ? sides[0] : sides[1] };
 }
 
 /**
@@ -69,10 +74,15 @@ export function parseQuestions(
 		};
 		const body = { en: take('EN'), ua: take('UA') };
 		const solution = { en: take('EN why'), ua: take('UA why') };
-		const answers = lines.filter(line => !/^(EN|UA)( why)?: /.test(line));
+		const answers = lines.filter(line => !/^((EN|UA)( why)?|TEXT): /.test(line));
+		const passage = lines
+			.filter(line => line.startsWith('TEXT: '))
+			.map(line => line.slice('TEXT: '.length).trim())
+			.join('\n');
 		const read = readAnswer(kind, answers, fail);
 		if (kind === 'gap' && [body.en, body.ua].some(side => side.split('___').length !== 2))
 			fail('each text needs one ___');
+		if (kind === 'quiz' && !passage) fail('needs the text it asks about, as lines "TEXT: ..."');
 		if (!read) return;
 		questions.push({
 			// the number of the question stays, so saved mistakes still find it when the file grows
@@ -83,13 +93,31 @@ export function parseQuestions(
 			kind: kind === 'truefalse' ? 'choice' : kind,
 			text: body,
 			solution,
+			...(passage && { passage }),
 			...read,
 		});
 	});
 	return { questions, errors };
 }
 
-type Answer = Pick<Question, 'answer' | 'options' | 'targets' | 'accepted'>;
+type Answer = Pick<Question, 'answer' | 'options' | 'targets' | 'accepted' | 'items'>;
+
+/** Lines "- [x] English | Українська" as options, with the places of the right ones. */
+function readOptions(
+	lines: string[],
+	wrong: (message: string) => null,
+): { options: Bilingual[]; right: number[] } | null {
+	const options: Bilingual[] = [];
+	const right: number[] = [];
+	for (const line of lines) {
+		const found = /^- \[([ x])\] (.+)$/.exec(line);
+		const option = found && bilingual(found[2]);
+		if (!option) return wrong(`not a "- [x] English | Українська" line: ${line}`);
+		if (found[1] === 'x') right.push(options.length);
+		options.push(option);
+	}
+	return { options, right };
+}
 
 /** The answer lines of a question, or null with the reason reported. */
 function readAnswer(kind: Kind, lines: string[], fail: (message: string) => void): Answer | null {
@@ -120,19 +148,13 @@ function readAnswer(kind: Kind, lines: string[], fail: (message: string) => void
 				.map(side => side.split(';').map(word => word.trim()));
 			if (!en?.every(Boolean) || !ua?.every(Boolean) || more.length)
 				return wrong('needs one line "= word; other spelling | слово; інша форма"');
-			return { accepted: { en, ua }, answer: [] };
+			return { accepted: { en, ua: ua.join() === '=' ? en : ua }, answer: [] };
 		}
 		case 'choice':
 		case 'multi': {
-			const options: Bilingual[] = [];
-			const right: number[] = [];
-			for (const line of lines) {
-				const found = /^- \[([ x])\] (.+)$/.exec(line);
-				const option = found && bilingual(found[2]);
-				if (!option) return wrong(`not a "- [x] English | Українська" line: ${line}`);
-				if (found[1] === 'x') right.push(options.length);
-				options.push(option);
-			}
+			const read = readOptions(lines, wrong);
+			if (!read) return null;
+			const { options, right } = read;
 			if (options.length < 3) return wrong('needs three options or more');
 			if (kind === 'choice')
 				return right.length === 1
@@ -156,7 +178,15 @@ function readAnswer(kind: Kind, lines: string[], fail: (message: string) => void
 		case 'match': {
 			const options: Bilingual[] = [];
 			const targets: Bilingual[] = [];
+			const extras: Bilingual[] = [];
 			for (const line of lines) {
+				// a target without an option is an extra one, to be left over
+				if (line.startsWith('- => ')) {
+					const extra = bilingual(line.slice('- => '.length));
+					if (!extra) return wrong(`not a "- => right | праве" line: ${line}`);
+					extras.push(extra);
+					continue;
+				}
 				const sides = line.startsWith('- ') ? line.slice(2).split(' => ') : [];
 				const [option, target] = sides.map(bilingual);
 				if (sides.length !== 2 || !option || !target)
@@ -165,7 +195,40 @@ function readAnswer(kind: Kind, lines: string[], fail: (message: string) => void
 				targets.push(target);
 			}
 			if (options.length < 3) return wrong('needs three pairs or more');
-			return { options, targets, answer: options.map((_, i) => i) };
+			return {
+				options,
+				targets: [...targets, ...extras],
+				answer: options.map((_, i) => i),
+			};
+		}
+		case 'quiz': {
+			const blocks: { text: Bilingual; lines: string[] }[] = [];
+			for (const line of lines) {
+				const found = /^(\d+)\. (.+)$/.exec(line);
+				if (found) {
+					const text = Number(found[1]) === blocks.length + 1 && bilingual(found[2]);
+					if (!text)
+						return wrong(
+							`not a "${blocks.length + 1}. question | запитання" line: ${line}`,
+						);
+					blocks.push({ text, lines: [] });
+				} else if (blocks.length) blocks.at(-1)!.lines.push(line);
+				else return wrong(`the options must follow a question: ${line}`);
+			}
+			if (blocks.length < 2) return wrong('needs two questions or more');
+			const items: NonNullable<Question['items']> = [];
+			const answer: number[] = [];
+			for (const [i, block] of blocks.entries()) {
+				const read = readOptions(block.lines, wrong);
+				if (!read) return null;
+				if (read.options.length < 3 || read.right.length !== 1)
+					return wrong(
+						`question ${i + 1} of the text needs three options or more, one [x]`,
+					);
+				items.push({ text: block.text, options: read.options });
+				answer.push(read.right[0]);
+			}
+			return { items, answer };
 		}
 	}
 }

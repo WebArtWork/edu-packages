@@ -59,6 +59,26 @@
 			</label>
 		}
 	</div>
+} @else if (kind === 'quiz') {
+	@for (item of items(); track $index; let i = $index) {
+		<fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+			<legend class="mb-2 p-0 text-base font-medium">{{ item.text }}</legend>
+			@for (option of item.options; track $index) {
+				<label
+					class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5"
+				>
+					<input
+						type="radio"
+						[name]="'item-' + i"
+						[checked]="chosen()[i] === $index"
+						[disabled]="locked()"
+						(change)="set(i, $index)"
+					/>
+					<span class="text-base">{{ option }}</span>
+				</label>
+			}
+		</fieldset>
+	}
 } @else {
 	<fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
 		<legend class="sr-only">{{ 'Options' | t }}</legend>

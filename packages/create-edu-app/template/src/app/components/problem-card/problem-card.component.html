@@ -1,5 +1,6 @@
 <article class="ds-card flex flex-col gap-5 p-5 sm:p-6">
 	<p class="m-0 text-lg leading-relaxed">{{ problem().text[lang()] }}</p>
+	<app-passage [text]="problem().passage" />
 	<app-answer-input
 		[problem]="problem()"
 		[(answer)]="answer"

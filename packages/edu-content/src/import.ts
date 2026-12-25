@@ -13,6 +13,7 @@ import {
 	writeJson,
 } from './files.js';
 import { parseQuestions, type Question } from './questions.js';
+import { parseWords, type Word } from './words.js';
 import { checkTogether, parseTheory, type Theory, type TheoryGroup } from './theory.js';
 
 /**
@@ -21,7 +22,7 @@ import { checkTogether, parseTheory, type Theory, type TheoryGroup } from './the
  */
 export async function importContent(
 	root: string,
-): Promise<{ theories: number; topics: number; questions: number }> {
+): Promise<{ theories: number; topics: number; questions: number; words: number }> {
 	const site = await readJson<Site>(root, PATHS.site);
 	const groups = await readJson<TheoryGroup[]>(root, PATHS.groups);
 	const files = await numberedFiles(root, PATHS.theories);
@@ -37,25 +38,45 @@ export async function importContent(
 	// a file that could not be read would only add false errors about links to it
 	if (!errors.length) errors.push(...checkTogether(theories, groups));
 
+	/** The files of a folder that belong to theories, with the topic of each. */
+	const ofTheories = async (folder: string) =>
+		(await numberedFiles(root, folder)).map(({ file, n }) => {
+			if (!files.some(theory => theory.n === n))
+				errors.push(`${file}: there is no theory ${n}`);
+			const group = groups.find(topic => n >= topic.from && n <= topic.to)?.id ?? '';
+			return { file, n, group };
+		});
 	const questions: Question[] = [];
-	for (const { file, n } of await numberedFiles(root, PATHS.questions)) {
+	for (const { file, n, group } of await ofTheories(PATHS.questions)) {
 		const parsed = parseQuestions(await readText(root, file), n);
 		errors.push(...parsed.errors.map(error => `${file}: ${error}`));
-		if (!files.some(theory => theory.n === n)) errors.push(`${file}: there is no theory ${n}`);
-		const group = groups.find(topic => n >= topic.from && n <= topic.to)?.id ?? '';
 		questions.push(...parsed.questions.map(question => ({ ...question, group })));
+	}
+	const words: Word[] = [];
+	for (const { file, n, group } of await ofTheories(PATHS.words)) {
+		const parsed = parseWords(await readText(root, file), n);
+		errors.push(...parsed.errors.map(error => `${file}: ${error}`));
+		words.push(...parsed.words.map(word => ({ ...word, group })));
 	}
 	if (errors.length) throw new ContentError(errors);
 
 	await writeTheories(root, theories, groups);
-	// with no questions left the old bank is emptied; an app that never had one gets no file
-	const bank = path.join(root, PATHS.bank);
-	if (questions.length || existsSync(bank)) {
-		await mkdir(path.dirname(bank), { recursive: true });
-		await writeJson(root, PATHS.bank, questions);
-	}
+	// with nothing left the old bank is emptied; an app that never had one gets no file
+	for (const [file, items] of [
+		[PATHS.bank, questions],
+		[PATHS.wordBank, words],
+	] as const)
+		if (items.length || existsSync(path.join(root, file))) {
+			await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+			await writeJson(root, file, items);
+		}
 	await writeCompany(root, site, theories, groups);
-	return { theories: theories.length, topics: groups.length, questions: questions.length };
+	return {
+		theories: theories.length,
+		topics: groups.length,
+		questions: questions.length,
+		words: words.length,
+	};
 }
 
 async function writeTheories(root: string, theories: Theory[], groups: TheoryGroup[]) {

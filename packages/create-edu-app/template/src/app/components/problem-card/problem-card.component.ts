@@ -5,6 +5,7 @@ import { TPipe } from '../../feature/i18n/t.pipe';
 import { Answer, startAnswer } from '../../feature/practice/practice.util';
 import { langOf } from '../../feature/theory/theory.util';
 import { AnswerInputComponent } from '../answer-input/answer-input.component';
+import { PassageComponent } from '../passage/passage.component';
 
 /**
  * One problem to answer, without its solution. It resets itself whenever it gets another problem, and emits the
@@ -12,7 +13,7 @@ import { AnswerInputComponent } from '../answer-input/answer-input.component';
  */
 @Component({
 	selector: 'app-problem-card',
-	imports: [AnswerInputComponent, TPipe],
+	imports: [AnswerInputComponent, PassageComponent, TPipe],
 	templateUrl: './problem-card.component.html',
 })
 export class ProblemCardComponent {

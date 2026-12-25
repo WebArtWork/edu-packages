@@ -12,12 +12,20 @@ export interface Bilingual {
  * - multi: every correct option out of several
  * - gap: a word or a short phrase, typed; it stands at `___` in the text
  * - order: all the options, put in the right order
- * - match: a target for every option
+ * - match: a target for every option; there may be more targets than options
+ * - quiz: several questions about one text, or its numbered gaps, each with options of its own
  */
-export type ProblemKind = 'number' | 'roots' | 'choice' | 'multi' | 'gap' | 'order' | 'match';
+export type ProblemKind =
+	'number' | 'roots' | 'choice' | 'multi' | 'gap' | 'order' | 'match' | 'quiz';
 
 /** An option: the same in every language, like "(2; +∞)", or written in both. */
 export type Option = string | Bilingual;
+
+/** One question of a quiz. The text of a gap is its number, like "(1)". */
+export interface QuizItem {
+	text: Option;
+	options: Option[];
+}
 
 /** One generated problem. It can be rebuilt from `id` alone, so a missed one can be asked again. */
 export interface Problem {
@@ -33,6 +41,10 @@ export interface Problem {
 	rating: number;
 	kind: ProblemKind;
 	text: Bilingual;
+	/** A text to read first, the same in every language. Paragraphs are parted by a line break. */
+	passage?: string;
+	/** quiz: the questions, in the order of the text. */
+	items?: QuizItem[];
 	/** choice, multi, order: what to choose from or to put in order. match: the left side. */
 	options?: Option[];
 	/** match: the right side, in the order it is shown. */
@@ -43,7 +55,8 @@ export interface Problem {
 	fixed?: boolean;
 	/**
 	 * number: the value. roots: every value. choice: the option index. multi: the option indexes. order: the
-	 * option indexes in the right order. match: for every option, the index of its target. gap: not used, [].
+	 * option indexes in the right order. match: for every option, the index of its target. quiz: for every
+	 * item, the index of its option. gap: not used, [].
 	 */
 	answer: number | number[];
 	solution: Bilingual;
@@ -59,9 +72,12 @@ export interface Template {
 	kind: ProblemKind;
 	/** Always the same text (a question of a bank). */
 	fixed?: boolean;
-	make(
-		rng: Rng,
-	): Pick<Problem, 'text' | 'solution' | 'answer' | 'options' | 'targets' | 'accepted'>;
+	make(rng: Rng): Pick<
+		Problem,
+		'text' | 'solution' | 'answer' | 'options' | 'targets' | 'accepted' | 'passage' | 'items'
+	> &
+		/** Only when the seed also picks the kind. */
+		Partial<Pick<Problem, 'kind'>>;
 }
 
 /** A small seeded random generator, so the same seed gives the same problem. */

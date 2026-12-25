@@ -2,6 +2,7 @@ import { answerText, check, isTyped, optionText } from './answer.js';
 import { createBank } from './bank.js';
 import { type Question, questionTemplates } from './questions.js';
 import type { Problem, Template } from './types.js';
+import { type Word, wordTemplates } from './words.js';
 
 function ensure(ok: unknown, message: string): asserts ok {
 	if (!ok) throw new Error(message);
@@ -95,6 +96,20 @@ function checkProblem(problem: Problem, where: string): void {
 				`${where}: ${lang} text needs one ___`,
 			);
 		}
+	} else if (problem.kind === 'quiz') {
+		const items = problem.items ?? [];
+		ensure(items.length > 1, `${where}: a quiz needs two questions or more`);
+		ensure(answers.length === items.length, `${where}: not every question has an answer`);
+		items.forEach(({ text, options }, i) => {
+			ensure(options.length > 1, `${where}: question ${i + 1} needs two options or more`);
+			ensure(answers[i] >= 0 && answers[i] < options.length, `${where}: answer ${i + 1}`);
+			for (const lang of ['en', 'ua'] as const) {
+				const texts = options.map(option => optionText(option, lang));
+				ensure(optionText(text, lang), `${where}: question ${i + 1} has no ${lang} text`);
+				ensure(texts.every(Boolean), `${where}: an empty option in ${lang}`);
+				ensure(new Set(texts).size === texts.length, `${where}: duplicate options`);
+			}
+		});
 	} else if (!isTyped(problem)) {
 		const options = problem.options ?? [];
 		const targets = problem.kind === 'match' ? (problem.targets ?? []) : options;
@@ -153,15 +168,34 @@ export function checkQuestions(
 		}
 	}
 	const texts = new Map<string, string>();
-	for (const { id, text } of questions) {
-		ensure(!texts.has(text.en), `${id}: the same question as ${texts.get(text.en)}`);
-		texts.set(text.en, id);
+	for (const { id, text, passage = '' } of questions) {
+		// "Read the text and answer" may repeat with another text
+		const key = `${text.en}\n${passage}`;
+		ensure(!texts.has(key), `${id}: the same question as ${texts.get(key)}`);
+		texts.set(key, id);
 	}
 	for (const theory of theories) {
 		const count = questions.filter(question => question.theory === theory).length;
 		ensure(count >= perTheory, `theory ${theory}: ${count} questions, expected ${perTheory}`);
 	}
 	return { questions: questions.length };
+}
+
+/**
+ * Checks the word lists of an app: every word can be asked in each way, and its own answer is accepted. Throws on
+ * the first bad one.
+ */
+export function checkWords(words: readonly Word[]): { words: number } {
+	const templates = wordTemplates(words);
+	const bank = createBank(templates);
+	ensure(new Set(words.map(({ id }) => id)).size === words.length, 'two words share an id');
+	for (const { id } of templates)
+		for (let seed = 1; seed <= 20; seed++) {
+			const problem = bank.build(`${id}:${seed * 7919}`);
+			ensure(problem, `${id}: not built`);
+			checkProblem(problem, id);
+		}
+	return { words: words.length };
 }
 
 /** Checks the races of every topic: repeatable, the right size, from easy to hard, no early repeats. */
