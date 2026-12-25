@@ -22,7 +22,9 @@ export class PracticeService {
 	readonly topics = computed(() => this._state().topics);
 	readonly mistakes = computed(() => this._state().mistakes);
 	/** How many missed problems are due to be asked again now. */
-	readonly dueCount = computed(() => dueMistakes(this._state()).length);
+	readonly dueCount = computed(() => this._due().length);
+	/** Without the mistakes whose question was removed from the app since. */
+	private readonly _due = computed(() => dueMistakes(this._state()).filter((item) => this.build(item.id)));
 
 	constructor() {
 		afterNextRender(() => this._state.set(this._load()));
@@ -39,7 +41,7 @@ export class PracticeService {
 	 */
 	next(scope: string, avoid: string[] = []): Problem | null {
 		if (scope !== 'review') return BANK.pick(scope, this._state().rating, avoid);
-		const due = dueMistakes(this._state()).find((item) => !avoid.includes(item.id));
+		const due = this._due().find((item) => !avoid.includes(item.id));
 		return due ? this.build(due.id) : null;
 	}
 
