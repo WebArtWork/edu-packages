@@ -21,13 +21,13 @@ export class PracticeService {
 	readonly streak = computed(() => currentStreak(this._state()));
 	readonly topics = computed(() => this._state().topics);
 	readonly mistakes = computed(() => this._state().mistakes);
-	/** How many missed problems are due to be asked again now. */
-	readonly dueCount = computed(() => this._due().length);
-	/** Without the mistakes whose question was removed from the app since. */
-	private readonly _due = computed(() => dueMistakes(this._state()).filter((item) => this.build(item.id)));
-
 	constructor() {
 		afterNextRender(() => this._state.set(this._load()));
+	}
+
+	/** How many missed problems are due to be asked again now. */
+	dueCount(): number {
+		return this._due().length;
 	}
 
 	/** Rebuilds a problem from its id (`template:seed`); null for an id of a template that no longer exists. */
@@ -51,6 +51,11 @@ export class PracticeService {
 		const state = recordAnswer(this._state(), problem, verdict, { review: fromReview });
 		this._state.set(state);
 		this._save(state);
+	}
+
+	/** Not a computed: what is due also changes with time. Leaves out mistakes whose question is gone from the app. */
+	private _due() {
+		return dueMistakes(this._state()).filter((item) => this.build(item.id));
 	}
 
 	private _load(): Progress {
