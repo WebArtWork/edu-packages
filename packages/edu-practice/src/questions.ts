@@ -3,7 +3,15 @@ import type { Bilingual, Option, Problem, Template } from './types.js';
 /** One written question, as `edu-content import` makes it from `content/questions`. */
 export interface Question extends Pick<
 	Problem,
-	'kind' | 'text' | 'solution' | 'answer' | 'options' | 'targets' | 'accepted'
+	| 'kind'
+	| 'text'
+	| 'solution'
+	| 'answer'
+	| 'options'
+	| 'targets'
+	| 'accepted'
+	| 'passage'
+	| 'items'
 > {
 	/** Stays the same while the bank grows: saved mistakes point to it. No colon. */
 	id: string;
@@ -34,8 +42,20 @@ export function questionTemplates(questions: readonly Question[]): Template[] {
 		kind,
 		fixed: true,
 		make: rng => {
-			const { text, solution, options, targets, accepted, answer } = content;
-			const same = { text, solution };
+			const { text, solution, options, targets, accepted, answer, passage, items } = content;
+			const same = passage ? { text, solution, passage } : { text, solution };
+			if (items) {
+				// the questions follow the text, only the options of each are shuffled
+				const orders = items.map(item => rng.shuffle(item.options.map((_, i) => i)));
+				return {
+					...same,
+					items: items.map((item, i) => ({
+						...item,
+						options: orders[i].map(option => item.options[option]),
+					})),
+					answer: (answer as number[]).map((option, i) => orders[i].indexOf(option)),
+				};
+			}
 			if (!options) return { ...same, accepted, answer };
 			if (kind === 'match') {
 				// the left side stays, the right side is shuffled

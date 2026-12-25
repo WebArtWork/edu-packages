@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { answerText, check, Problem, ROUND_SIZE, Verdict } from '@wawjs/edu-practice';
 import { AnswerInputComponent } from '../../components/answer-input/answer-input.component';
 import { AskLinkComponent } from '../../components/ask-link/ask-link.component';
+import { PassageComponent } from '../../components/passage/passage.component';
 import { I18nService } from '../../feature/i18n/i18n.service';
 import { TPipe } from '../../feature/i18n/t.pipe';
 import { PracticeService } from '../../feature/practice/practice.service';
@@ -12,7 +13,7 @@ import { langOf } from '../../feature/theory/theory.util';
 
 /** A round of problems for one topic, for all topics mixed, or for the missed problems that are due. */
 @Component({
-	imports: [AnswerInputComponent, AskLinkComponent, RouterLink, TPipe],
+	imports: [AnswerInputComponent, AskLinkComponent, PassageComponent, RouterLink, TPipe],
 	templateUrl: './practice-run.component.html',
 })
 export class PracticeRunComponent {

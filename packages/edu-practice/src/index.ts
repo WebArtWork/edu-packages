@@ -18,4 +18,15 @@ export {
 export type { Rank, RankProgress } from './rating.js';
 export { standings } from './standings.js';
 export type { RoundResult, StandingRow } from './standings.js';
-export type { Bilingual, Option, Problem, ProblemKind, Rng, Template, Verdict } from './types.js';
+export type {
+	Bilingual,
+	Option,
+	Problem,
+	ProblemKind,
+	QuizItem,
+	Rng,
+	Template,
+	Verdict,
+} from './types.js';
+export { exampleText, wordTemplates } from './words.js';
+export type { Word } from './words.js';

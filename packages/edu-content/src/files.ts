@@ -8,8 +8,11 @@ export const PATHS = {
 	theories: 'content/theories',
 	/** Optional: an app may make its problems with code. */
 	questions: 'content/questions',
+	/** Optional: the word lists of a language app. */
+	words: 'content/words',
 	data: 'src/data/theory',
 	bank: 'src/data/practice/questions.json',
+	wordBank: 'src/data/practice/words.json',
 	loaders: 'src/app/feature/theory/theory.loaders.ts',
 	company: 'src/data/company/company.json',
 	built: 'dist/app/browser',

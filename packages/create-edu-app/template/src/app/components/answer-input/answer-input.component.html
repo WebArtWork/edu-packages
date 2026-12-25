@@ -46,6 +46,16 @@
 		}
 	</ol>
 } @else if (kind === 'match') {
+	@if (lettered()) {
+		<ul class="m-0 flex list-none flex-col gap-2 p-0">
+			@for (target of targets(); track $index) {
+				<li class="flex gap-3 rounded-lg bg-soft px-3 py-2.5">
+					<strong>{{ letter($index) }}</strong>
+					<span class="min-w-0 text-base">{{ target }}</span>
+				</li>
+			}
+		</ul>
+	}
 	<div class="flex flex-col gap-3">
 		@for (option of options(); track $index; let i = $index) {
 			<label class="flex flex-col gap-1.5 rounded-lg border border-line px-3 py-2.5">
@@ -53,12 +63,32 @@
 				<select class="ds-input w-full" [disabled]="locked()" (change)="pair(i, $event)">
 					<option value="-1" [selected]="chosen()[i] === -1">{{ 'Choose' | t }}</option>
 					@for (target of targets(); track $index) {
-						<option [value]="$index" [selected]="chosen()[i] === $index">{{ target }}</option>
+						<option [value]="$index" [selected]="chosen()[i] === $index">{{ lettered() ? letter($index) : target }}</option>
 					}
 				</select>
 			</label>
 		}
 	</div>
+} @else if (kind === 'quiz') {
+	@for (item of items(); track $index; let i = $index) {
+		<fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+			<legend class="mb-2 p-0 text-base font-medium">{{ item.text }}</legend>
+			@for (option of item.options; track $index) {
+				<label
+					class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5"
+				>
+					<input
+						type="radio"
+						[name]="'item-' + i"
+						[checked]="chosen()[i] === $index"
+						[disabled]="locked()"
+						(change)="set(i, $index)"
+					/>
+					<span class="text-base">{{ option }}</span>
+				</label>
+			}
+		</fieldset>
+	}
 } @else {
 	<fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
 		<legend class="sr-only">{{ 'Options' | t }}</legend>

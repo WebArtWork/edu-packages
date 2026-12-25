@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { answerText, Problem, Verdict } from '@wawjs/edu-practice';
 import { AskLinkComponent } from '../../components/ask-link/ask-link.component';
 import { ProblemCardComponent } from '../../components/problem-card/problem-card.component';
+import { PassageComponent } from '../../components/passage/passage.component';
 import { I18nService } from '../../feature/i18n/i18n.service';
 import { TPipe } from '../../feature/i18n/t.pipe';
 import { PracticeService } from '../../feature/practice/practice.service';
@@ -21,7 +22,7 @@ interface Outcome {
  * miss one and it goes down, so the next problem is always near what you can do. It is practice that adapts.
  */
 @Component({
-	imports: [AskLinkComponent, ProblemCardComponent, RouterLink, TPipe],
+	imports: [AskLinkComponent, ProblemCardComponent, PassageComponent, RouterLink, TPipe],
 	templateUrl: './climb.component.html',
 })
 export class ClimbComponent {
