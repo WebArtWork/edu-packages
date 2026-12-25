@@ -1,6 +1,6 @@
 {
 	"name": "@wawjs/edu-content",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "Lesson tools for the EduDB apps: turns bilingual Markdown theories into app data and page SEO, checks them, and writes the sitemap.",
 	"license": "MIT",
 	"type": "module",
