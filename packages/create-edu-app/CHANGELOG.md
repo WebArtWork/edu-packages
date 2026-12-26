@@ -1,5 +1,13 @@
 # @wawjs/create-edu-app
 
+## 0.4.2
+
+### Patch Changes
+
+- [#20](https://github.com/WebArtWork/edu-packages/pull/20) [`cb6176a`](https://github.com/WebArtWork/edu-packages/commit/cb6176aaf6e68a433eeb3e74e237e58b8df88806) Thanks [@CrackerakiUA](https://github.com/CrackerakiUA)! - The search box on the Theory page has the border and the background of the other fields.
+
+    Lessons print in black on white in the dark theme too.
+
 ## 0.4.1
 
 ### Patch Changes
